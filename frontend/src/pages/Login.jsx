@@ -37,7 +37,7 @@ function Login() {
     <div className="auth-container">
       <div className="auth-card card">
         <div className="auth-logo">
-          <h1>🇦🇱 ALingo</h1>
+          <h1>ALingo</h1>
           <p>Impara le lingue giocando</p>
         </div>
 

@@ -14,7 +14,7 @@ function Navbar() {
   return (
     <nav className="navbar">
       <div className="container navbar-content">
-        <Link to="/dashboard" className="navbar-logo">🇦🇱 ALingo</Link>
+        <Link to="/dashboard" className="navbar-logo">ALingo</Link>
         
         {user && (
           <>
