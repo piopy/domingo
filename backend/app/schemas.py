@@ -1,0 +1,146 @@
+from pydantic import BaseModel, EmailStr
+from typing import Optional, List
+from datetime import datetime, date
+
+
+# Auth Schemas
+class UserCreate(BaseModel):
+    email: EmailStr
+    username: str
+    password: str
+
+
+class UserLogin(BaseModel):
+    email: EmailStr
+    password: str
+
+
+class Token(BaseModel):
+    access_token: str
+    token_type: str
+
+
+class TokenData(BaseModel):
+    email: Optional[str] = None
+
+
+# User Schemas
+class UserBase(BaseModel):
+    email: EmailStr
+    username: str
+    native_language: Optional[str] = None
+    target_language: Optional[str] = None
+
+
+class UserResponse(UserBase):
+    id: int
+    xp_points: int
+    level: int
+    current_streak: int
+    longest_streak: int
+    last_activity_date: Optional[date] = None
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
+class UserUpdate(BaseModel):
+    native_language: Optional[str] = None
+    target_language: Optional[str] = None
+
+
+# Language Schemas
+class LanguageSchema(BaseModel):
+    code: str
+    name: str
+    native_name: str
+
+
+# Lesson Schemas
+class LessonBase(BaseModel):
+    title: str
+    description: Optional[str] = None
+    level: int = 1
+    category: Optional[str] = None
+    xp_reward: int = 10
+
+
+class LessonResponse(LessonBase):
+    id: int
+    order: int
+    native_language: str
+    target_language: str
+    created_at: datetime
+    is_completed: Optional[bool] = False
+    user_score: Optional[int] = None
+    
+    class Config:
+        from_attributes = True
+
+
+# Exercise Schemas
+class ExerciseBase(BaseModel):
+    type: str  # translation, fill_blank, multiple_choice, matching, comprehension
+    question: str
+    options: Optional[List[str]] = None  # Per multiple choice
+    correct_answer: str
+    hint: Optional[str] = None
+    context: Optional[str] = None  # Per comprensione del testo
+
+
+class ExerciseGenerate(BaseModel):
+    lesson_id: Optional[int] = None
+    exercise_type: str
+    difficulty: int = 1
+    topic: Optional[str] = None
+
+
+class ExerciseResponse(BaseModel):
+    type: str
+    question: str
+    options: Optional[List[str]] = None
+    hint: Optional[str] = None
+    context: Optional[str] = None  # Testo per comprensione
+
+
+class ExerciseSubmit(BaseModel):
+    exercise_type: str
+    question: str
+    user_answer: str
+    correct_answer: str
+    lesson_id: Optional[int] = None
+
+
+class ExerciseResult(BaseModel):
+    is_correct: bool
+    correct_answer: str
+    explanation: str
+    xp_earned: int
+
+
+# Progress Schemas
+class ProgressResponse(BaseModel):
+    total_lessons: int
+    completed_lessons: int
+    total_xp: int
+    current_level: int
+    current_streak: int
+    longest_streak: int
+    exercises_completed: int
+    accuracy_percentage: float
+
+
+class LeaderboardEntry(BaseModel):
+    username: str
+    xp_points: int
+    level: int
+    current_streak: int
+
+
+# Streak Schemas
+class StreakUpdate(BaseModel):
+    streak_maintained: bool
+    current_streak: int
+    longest_streak: int
+    xp_bonus: int

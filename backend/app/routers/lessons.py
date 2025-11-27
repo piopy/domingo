@@ -1,0 +1,140 @@
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+from typing import List
+from app.database import get_db
+from app.auth import get_current_user
+from app.models import User, Lesson, UserProgress, SUPPORTED_LANGUAGES, LESSON_CATEGORIES
+from app.schemas import LessonResponse, LanguageSchema
+
+router = APIRouter(prefix="/api/lessons", tags=["Lessons"])
+
+
+@router.get("/languages", response_model=List[LanguageSchema])
+def get_languages():
+    """Ottiene la lista delle lingue supportate"""
+    return SUPPORTED_LANGUAGES
+
+
+@router.get("/categories")
+def get_categories():
+    """Ottiene la lista delle categorie di lezioni"""
+    return LESSON_CATEGORIES
+
+
+@router.get("/", response_model=List[LessonResponse])
+def get_lessons(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Ottiene tutte le lezioni per l'utente corrente basate sulle sue lingue"""
+    if not current_user.native_language or not current_user.target_language:
+        raise HTTPException(
+            status_code=400,
+            detail="Devi prima selezionare le tue lingue"
+        )
+    
+    lessons = db.query(Lesson).filter(
+        Lesson.native_language == current_user.native_language,
+        Lesson.target_language == current_user.target_language
+    ).order_by(Lesson.level, Lesson.order).all()
+    
+    # Aggiungi info sul progresso dell'utente
+    result = []
+    for lesson in lessons:
+        progress = db.query(UserProgress).filter(
+            UserProgress.user_id == current_user.id,
+            UserProgress.lesson_id == lesson.id
+        ).first()
+        
+        lesson_data = {
+            "id": lesson.id,
+            "title": lesson.title,
+            "description": lesson.description,
+            "level": lesson.level,
+            "order": lesson.order,
+            "category": lesson.category,
+            "xp_reward": lesson.xp_reward,
+            "native_language": lesson.native_language,
+            "target_language": lesson.target_language,
+            "created_at": lesson.created_at,
+            "is_completed": progress.completed if progress else False,
+            "user_score": progress.score if progress else None
+        }
+        result.append(lesson_data)
+    
+    return result
+
+
+@router.get("/{lesson_id}", response_model=LessonResponse)
+def get_lesson(
+    lesson_id: int,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Ottiene una lezione specifica"""
+    lesson = db.query(Lesson).filter(Lesson.id == lesson_id).first()
+    
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lezione non trovata")
+    
+    progress = db.query(UserProgress).filter(
+        UserProgress.user_id == current_user.id,
+        UserProgress.lesson_id == lesson.id
+    ).first()
+    
+    return {
+        "id": lesson.id,
+        "title": lesson.title,
+        "description": lesson.description,
+        "level": lesson.level,
+        "order": lesson.order,
+        "category": lesson.category,
+        "xp_reward": lesson.xp_reward,
+        "native_language": lesson.native_language,
+        "target_language": lesson.target_language,
+        "created_at": lesson.created_at,
+        "is_completed": progress.completed if progress else False,
+        "user_score": progress.score if progress else None
+    }
+
+
+@router.post("/generate")
+def generate_lessons_for_user(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Genera lezioni per la combinazione di lingue dell'utente se non esistono"""
+    if not current_user.native_language or not current_user.target_language:
+        raise HTTPException(
+            status_code=400,
+            detail="Devi prima selezionare le tue lingue"
+        )
+    
+    # Controlla se esistono già lezioni per questa combinazione
+    existing = db.query(Lesson).filter(
+        Lesson.native_language == current_user.native_language,
+        Lesson.target_language == current_user.target_language
+    ).first()
+    
+    if existing:
+        return {"message": "Le lezioni esistono già", "created": 0}
+    
+    # Crea lezioni per ogni categoria e livello
+    created_count = 0
+    for level in range(1, 4):  # 3 livelli
+        for idx, category in enumerate(LESSON_CATEGORIES):
+            lesson = Lesson(
+                title=f"{category} - Livello {level}",
+                description=f"Impara vocaboli e frasi relative a {category.lower()}",
+                level=level,
+                order=idx,
+                category=category,
+                native_language=current_user.native_language,
+                target_language=current_user.target_language,
+                xp_reward=10 * level
+            )
+            db.add(lesson)
+            created_count += 1
+    
+    db.commit()
+    return {"message": f"Create {created_count} lezioni", "created": created_count}
