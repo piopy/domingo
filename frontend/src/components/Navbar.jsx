@@ -41,6 +41,12 @@ function Navbar() {
                 Impara
               </Link>
               <Link 
+                to="/theory" 
+                className={`nav-link ${location.pathname.startsWith('/theory') ? 'active' : ''}`}
+              >
+                Teoria
+              </Link>
+              <Link 
                 to="/practice" 
                 className={`nav-link ${location.pathname === '/practice' ? 'active' : ''}`}
               >

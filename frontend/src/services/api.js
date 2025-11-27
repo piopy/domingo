@@ -133,4 +133,35 @@ export const getExerciseHistory = async (limit = 20) => {
   return response.data
 }
 
+// Theory Lessons
+export const getTheoryTopics = async () => {
+  const response = await api.get('/theory/topics')
+  return response.data
+}
+
+export const getTheoryLessons = async () => {
+  const response = await api.get('/theory/lessons')
+  return response.data
+}
+
+export const getTheoryLesson = async (lessonId) => {
+  const response = await api.get(`/theory/lessons/${lessonId}`)
+  return response.data
+}
+
+export const completeTheoryLesson = async (lessonId) => {
+  const response = await api.post(`/theory/lessons/${lessonId}/complete`)
+  return response.data
+}
+
+export const generateTheoryLesson = async (topic, level = 1) => {
+  const response = await api.post(`/theory/generate/${encodeURIComponent(topic)}?level=${level}`)
+  return response.data
+}
+
+export const generateAllTheoryLessons = async () => {
+  const response = await api.post('/theory/generate-all')
+  return response.data
+}
+
 export default api

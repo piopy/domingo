@@ -9,6 +9,8 @@ import Lesson from './pages/Lesson'
 import Practice from './pages/Practice'
 import Profile from './pages/Profile'
 import Leaderboard from './pages/Leaderboard'
+import Theory from './pages/Theory'
+import TheoryLesson from './pages/TheoryLesson'
 
 function App() {
   return (
@@ -35,6 +37,16 @@ function App() {
           <Route path="/practice" element={
             <ProtectedRoute requireLanguage>
               <Practice />
+            </ProtectedRoute>
+          } />
+          <Route path="/theory" element={
+            <ProtectedRoute requireLanguage>
+              <Theory />
+            </ProtectedRoute>
+          } />
+          <Route path="/theory/:lessonId" element={
+            <ProtectedRoute requireLanguage>
+              <TheoryLesson />
             </ProtectedRoute>
           } />
           <Route path="/profile" element={

@@ -268,6 +268,83 @@ Rispondi SOLO con un JSON valido:
         
         return exercises
 
+    def generate_theory_lesson(
+        self,
+        topic: str,
+        native_language: str,
+        target_language: str,
+        level: int = 1
+    ) -> dict:
+        """Genera una lezione teorica sulla grammatica/teoria della lingua"""
+        
+        level_desc = {
+            1: "base, per principianti assoluti",
+            2: "intermedio, con più dettagli",
+            3: "avanzato, con sfumature e eccezioni"
+        }
+        
+        prompt = f"""Sei un insegnante esperto di {target_language}. Crea una lezione teorica completa sull'argomento "{topic}" per studenti che parlano {native_language}.
+
+Livello: {level_desc.get(level, level_desc[1])}
+
+La lezione deve:
+1. Spiegare il concetto in modo chiaro e semplice in {native_language}
+2. Fornire le regole grammaticali con esempi in {target_language}
+3. Includere tabelle se utili (es. coniugazioni, declinazioni)
+4. Dare almeno 5 esempi pratici con traduzione
+
+Rispondi con un JSON valido:
+{{
+    "title": "[Titolo della lezione in {native_language}]",
+    "introduction": "[Breve introduzione al concetto, 2-3 frasi]",
+    "content": "[Spiegazione dettagliata con regole. Usa markdown per formattazione: ## per titoli, **grassetto** per parole importanti, - per liste, | per tabelle]",
+    "examples": [
+        {{"target": "[frase in {target_language}]", "native": "[traduzione in {native_language}]", "notes": "[note grammaticali opzionali]"}},
+        {{"target": "[frase 2]", "native": "[traduzione 2]", "notes": "[note]"}},
+        {{"target": "[frase 3]", "native": "[traduzione 3]", "notes": "[note]"}},
+        {{"target": "[frase 4]", "native": "[traduzione 4]", "notes": "[note]"}},
+        {{"target": "[frase 5]", "native": "[traduzione 5]", "notes": "[note]"}}
+    ],
+    "tips": "[Consigli pratici per ricordare meglio, 2-3 punti]",
+    "common_mistakes": "[Errori comuni da evitare]"
+}}"""
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": f"Sei un insegnante madrelingua di {target_language} con anni di esperienza nell'insegnamento a studenti stranieri. Crei lezioni chiare, pratiche e memorabili. Rispondi SOLO con JSON valido."
+                    },
+                    {
+                        "role": "user",
+                        "content": prompt
+                    }
+                ],
+                temperature=0.7
+            )
+            
+            content = response.choices[0].message.content.strip()
+            if content.startswith("```"):
+                content = content.split("```")[1]
+                if content.startswith("json"):
+                    content = content[4:]
+            content = content.strip()
+            
+            return json.loads(content)
+        except json.JSONDecodeError:
+            return {
+                "title": f"{topic} in {target_language}",
+                "introduction": f"Impara {topic} in {target_language}.",
+                "content": "Contenuto non disponibile. Riprova più tardi.",
+                "examples": [],
+                "tips": "",
+                "common_mistakes": ""
+            }
+        except Exception as e:
+            raise Exception(f"Errore nella generazione della lezione: {str(e)}")
+
 
 # Singleton instance
 ai_service = AIService()

@@ -77,6 +77,34 @@ class ExerciseHistory(Base):
     user = relationship("User", back_populates="exercise_history")
 
 
+class TheoryLesson(Base):
+    """Lezioni teoriche generate dall'AI sulla grammatica e teoria della lingua"""
+    __tablename__ = "theory_lessons"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    title = Column(String(200), nullable=False)
+    topic = Column(String(100), nullable=False)  # es: "Alfabeto", "Verbi", "Pronomi"
+    content = Column(Text, nullable=False)  # Contenuto in markdown
+    examples = Column(Text, nullable=True)  # Esempi in JSON
+    level = Column(Integer, default=1)
+    order = Column(Integer, default=0)
+    native_language = Column(String(50), nullable=False)
+    target_language = Column(String(50), nullable=False)
+    xp_reward = Column(Integer, default=5)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class TheoryProgress(Base):
+    """Traccia quali lezioni teoriche l'utente ha letto"""
+    __tablename__ = "theory_progress"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    theory_lesson_id = Column(Integer, ForeignKey("theory_lessons.id"), nullable=False)
+    completed = Column(Boolean, default=False)
+    completed_at = Column(DateTime, nullable=True)
+
+
 # Lista delle lingue supportate
 SUPPORTED_LANGUAGES = [
     {"code": "sq", "name": "Albanese", "native_name": "Shqip"},
@@ -121,4 +149,28 @@ LESSON_CATEGORIES = [
     "Aggettivi",
     "Domande",
     "Frasi Utili"
+]
+
+# Argomenti per lezioni teoriche
+THEORY_TOPICS = [
+    {"topic": "Alfabeto e Pronuncia", "description": "Le basi della pronuncia e l'alfabeto"},
+    {"topic": "Articoli", "description": "Articoli determinativi e indeterminativi"},
+    {"topic": "Pronomi Personali", "description": "Io, tu, lui, lei, noi, voi, loro"},
+    {"topic": "Verbo Essere", "description": "Coniugazione e uso del verbo essere"},
+    {"topic": "Verbo Avere", "description": "Coniugazione e uso del verbo avere"},
+    {"topic": "Presente Indicativo", "description": "Come formare il presente dei verbi"},
+    {"topic": "Sostantivi e Genere", "description": "Maschile, femminile e plurale"},
+    {"topic": "Aggettivi", "description": "Accordo e posizione degli aggettivi"},
+    {"topic": "Numeri Cardinali", "description": "Contare da 1 a 100"},
+    {"topic": "Numeri Ordinali", "description": "Primo, secondo, terzo..."},
+    {"topic": "Giorni e Mesi", "description": "Giorni della settimana e mesi dell'anno"},
+    {"topic": "Ore e Tempo", "description": "Come dire l'ora e parlare del tempo"},
+    {"topic": "Preposizioni", "description": "Di, a, da, in, con, su, per, tra, fra"},
+    {"topic": "Domande e Interrogativi", "description": "Chi, cosa, dove, quando, perché, come"},
+    {"topic": "Negazione", "description": "Come formare frasi negative"},
+    {"topic": "Passato Prossimo", "description": "Parlare del passato recente"},
+    {"topic": "Futuro", "description": "Parlare del futuro"},
+    {"topic": "Imperativo", "description": "Dare ordini e istruzioni"},
+    {"topic": "Condizionale", "description": "Esprimere desideri e possibilità"},
+    {"topic": "Comparativi e Superlativi", "description": "Confrontare cose e persone"},
 ]

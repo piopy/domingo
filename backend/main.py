@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routers import auth, lessons, exercises, progress
+from app.routers import auth, lessons, exercises, progress, theory
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -9,8 +9,7 @@ Base.metadata.create_all(bind=engine)
 app = FastAPI(
     title="ALingo API",
     description="API per l'app di apprendimento linguistico ALingo",
-    version="1.0.0",
-    docs_url="/docs",
+    version="1.0.0"
 )
 
 # CORS middleware
@@ -27,6 +26,7 @@ app.include_router(auth.router)
 app.include_router(lessons.router)
 app.include_router(exercises.router)
 app.include_router(progress.router)
+app.include_router(theory.router)
 
 
 @app.get("/")
