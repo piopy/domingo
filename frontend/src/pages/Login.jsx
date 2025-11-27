@@ -18,6 +18,8 @@ function Login() {
 
     try {
       const tokenData = await apiLogin(email, password)
+      // Salva il token PRIMA di chiamare getMe()
+      localStorage.setItem('token', tokenData.access_token)
       const userData = await getMe()
       login(tokenData.access_token, userData)
       
