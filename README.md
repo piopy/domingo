@@ -43,8 +43,8 @@ cd c:\Users\anton\Desktop\alingo
 
 Crea un database MySQL:
 
-```sql
-CREATE DATABASE alingo CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+```sh
+docker run --name alingo-mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=alingo -p 3306:3306  mysql:8.0 
 ```
 
 ### 3. Configura il Backend
