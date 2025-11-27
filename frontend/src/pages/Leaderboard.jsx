@@ -43,7 +43,7 @@ function Leaderboard() {
       <div className="leaderboard container">
         <div className="dashboard-header">
           <h1>🏆 Classifica</h1>
-          <p>I migliori studenti di ALingo</p>
+          <p>I migliori studenti di Domingo</p>
         </div>
 
         {loading ? (

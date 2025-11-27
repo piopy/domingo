@@ -7,8 +7,8 @@ from app.routers import auth, lessons, exercises, progress, theory
 Base.metadata.create_all(bind=engine)
 
 app = FastAPI(
-    title="ALingo API",
-    description="API per l'app di apprendimento linguistico ALingo",
+    title="Domingo API",
+    description="API per l'app di apprendimento linguistico Domingo",
     version="1.0.0"
 )
 
@@ -32,7 +32,7 @@ app.include_router(theory.router)
 @app.get("/")
 def root():
     return {
-        "message": "Benvenuto in ALingo API! 🇦🇱",
+        "message": "Benvenuto in Domingo API!",
         "docs": "/docs",
         "version": "1.0.0"
     }
