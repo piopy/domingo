@@ -214,7 +214,7 @@ Domanda: {question}
 Risposta corretta attesa: {correct_answer}
 Risposta dell'utente: {user_answer}
 
-REGOLE DI VALUTAZIONE STRETTE:
+REGOLE DI VALUTAZIONE:
 - La risposta deve essere sostanzialmente corretta nella lingua target
 - Piccoli errori di battitura (1-2 lettere) sono accettabili
 - Sinonimi esatti sono accettabili
@@ -225,7 +225,7 @@ REGOLE DI VALUTAZIONE STRETTE:
 - Risposte casuali o senza senso sono SBAGLIATE
 
 Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringhe):
-{{"is_correct": false, "explanation": "spiegazione", "suggestion": "suggerimento"}}"""
+{{"is_correct": false, "explanation": "spiegazione + risposta corretta", "suggestion": "suggerimento"}}"""
 
         try:
             response = self.client.chat.completions.create(
