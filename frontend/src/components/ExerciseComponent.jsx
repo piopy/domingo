@@ -21,10 +21,12 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
   }, [exercise])
 
   const getCorrectAnswer = () => {
+    // Usa SEMPRE la correct_answer dall'esercizio, mai la risposta dell'utente
     if (exercise.type === 'matching') {
       return 'matching_pairs'
     }
-    return exercise.correct_answer || selectedOption || userAnswer
+    // correct_answer deve SEMPRE venire dall'esercizio generato dal backend
+    return exercise.correct_answer || ''
   }
 
   const handleSubmit = () => {

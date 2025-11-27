@@ -44,7 +44,8 @@ def generate_exercise(
             "question": exercise.get("question", ""),
             "options": exercise.get("options"),
             "hint": exercise.get("hint"),
-            "context": exercise.get("context")
+            "context": exercise.get("context"),
+            "correct_answer": exercise.get("correct_answer", "")  # Includi la risposta corretta
         }
         
         # Per matching, aggiungi pairs come options

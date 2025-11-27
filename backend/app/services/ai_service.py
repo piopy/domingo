@@ -179,26 +179,53 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     ) -> dict:
         """Valuta la risposta dell'utente usando l'AI"""
         
+        
+        # Prima fai un controllo base: se la risposta è vuota o troppo corta, è sbagliata
+        if not user_answer or len(user_answer.strip()) < 1:
+            print("DEBUG: Risposta vuota -> SBAGLIATA")
+            return {
+                "is_correct": False,
+                "explanation": "Non hai inserito una risposta.",
+                "suggestion": f"La risposta corretta era: {correct_answer}"
+            }
+        
+        # Confronto diretto case-insensitive (controllo veloce)
+        user_clean = user_answer.lower().strip()
+        correct_clean = correct_answer.lower().strip()
+        
+        print(f"DEBUG: user_clean='{user_clean}' vs correct_clean='{correct_clean}'")
+        
+        # Se sono identiche, è sicuramente corretto
+        if user_clean == correct_clean:
+            print("DEBUG: Match esatto -> CORRETTO")
+            return {
+                "is_correct": True,
+                "explanation": "Corretto! Ottimo lavoro! 🎉",
+                "suggestion": ""
+            }
+        
+        # Prova con l'AI per valutazioni più sofisticate
         prompt = f"""Valuta la risposta dell'utente a questo esercizio di lingua.
 
 Tipo esercizio: {exercise_type}
 Lingua da imparare: {target_language}
 Lingua madre: {native_language}
 Domanda: {question}
-Risposta corretta: {correct_answer}
+Risposta corretta attesa: {correct_answer}
 Risposta dell'utente: {user_answer}
 
-Determina se la risposta è corretta. Considera corrette anche:
-- Varianti con piccoli errori di battitura
-- Risposte equivalenti semanticamente
-- Sinonimi accettabili
+REGOLE DI VALUTAZIONE STRETTE:
+- La risposta deve essere sostanzialmente corretta nella lingua target
+- Piccoli errori di battitura (1-2 lettere) sono accettabili
+- Sinonimi esatti sono accettabili
+- Varianti con piccoli errori di battitura sono accettabili
+- Usare lettere senza accenti è accettabile
+- Risposte parziali o incomplete sono SBAGLIATE
+- Risposte nella lingua sbagliata sono SBAGLIATE
+- Risposte casuali o senza senso sono SBAGLIATE
 
-Rispondi SOLO con un JSON valido:
-{{
-    "is_correct": true/false,
-    "explanation": "[spiegazione breve del perché è corretta/sbagliata, in {native_language}]",
-    "suggestion": "[suggerimento per migliorare, se sbagliata]"
-}}"""
+Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringhe):
+{{"is_correct": false, "explanation": "spiegazione", "suggestion": "suggerimento"}}"""
 
         try:
             response = self.client.chat.completions.create(
@@ -206,14 +233,14 @@ Rispondi SOLO con un JSON valido:
                 messages=[
                     {
                         "role": "system",
-                        "content": "Sei un insegnante di lingue paziente e incoraggiante. Valuta le risposte in modo equo ma accurato. Rispondi SOLO con JSON valido."
+                        "content": "Sei un insegnante di lingue paziente e incoraggiante. Valuta le risposte in modo accurato. Se la risposta non è corretta o è troppo diversa, segna is_correct come false. Rispondi SOLO con JSON valido."
                     },
                     {
                         "role": "user",
                         "content": prompt
                     }
                 ],
-                temperature=0.3
+                temperature=0.1  # Bassa temperatura per valutazione più consistente
             )
             
             content = response.choices[0].message.content.strip()
@@ -222,15 +249,45 @@ Rispondi SOLO con un JSON valido:
                 if content.startswith("json"):
                     content = content[4:]
             content = content.strip()
+           
+            result = json.loads(content)
             
-            return json.loads(content)
-        except:
-            # Fallback: confronto semplice
-            is_correct = user_answer.lower().strip() == correct_answer.lower().strip()
+            # Assicurati che is_correct sia un boolean
+            is_correct = result.get("is_correct", False)
+            if isinstance(is_correct, str):
+                is_correct = is_correct.lower() == "true"
+            
             return {
-                "is_correct": is_correct,
-                "explanation": "Corretto! Ottimo lavoro!" if is_correct else f"La risposta corretta era: {correct_answer}",
-                "suggestion": "" if is_correct else "Riprova con più attenzione"
+                "is_correct": bool(is_correct),
+                "explanation": result.get("explanation", ""),
+                "suggestion": result.get("suggestion", "")
+            }
+        except Exception as e:
+            # Fallback: confronto più rigoroso
+            # Controlla similarità base
+            if user_clean == correct_clean:
+                return {
+                    "is_correct": True,
+                    "explanation": "Corretto!",
+                    "suggestion": ""
+                }
+            
+            # Controlla se è almeno simile (80% delle lettere uguali)
+            common = sum(1 for a, b in zip(user_clean, correct_clean) if a == b)
+            max_len = max(len(user_clean), len(correct_clean))
+            similarity = common / max_len if max_len > 0 else 0
+            
+            if similarity > 0.85 and len(user_clean) >= len(correct_clean) * 0.8:
+                return {
+                    "is_correct": True,
+                    "explanation": "Corretto! (con piccole differenze)",
+                    "suggestion": ""
+                }
+            
+            return {
+                "is_correct": False,
+                "explanation": f"La risposta corretta era: {correct_answer}",
+                "suggestion": "Riprova con più attenzione"
             }
     
     def generate_lesson_exercises(

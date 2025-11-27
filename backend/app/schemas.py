@@ -102,6 +102,7 @@ class ExerciseResponse(BaseModel):
     options: Optional[List[str]] = None
     hint: Optional[str] = None
     context: Optional[str] = None  # Testo per comprensione
+    correct_answer: Optional[str] = None  # Risposta corretta
 
 
 class ExerciseSubmit(BaseModel):
