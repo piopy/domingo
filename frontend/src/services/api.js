@@ -218,6 +218,16 @@ export const generateLessons = async () => {
   return response.data
 }
 
+export const getMissingCategories = async () => {
+  const response = await api.get('/lessons/missing-categories')
+  return response.data
+}
+
+export const generateLessonsForCategory = async (categoryName) => {
+  const response = await api.post(`/lessons/generate-category/${encodeURIComponent(categoryName)}`)
+  return response.data
+}
+
 // ============== EXERCISES API ==============
 
 export const getExerciseTypes = async () => {
