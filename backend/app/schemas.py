@@ -8,6 +8,7 @@ class UserCreate(BaseModel):
     email: EmailStr
     username: str
     password: str
+    admin_code: Optional[str] = None  # Codice opzionale per diventare admin
 
 
 class UserLogin(BaseModel):
@@ -39,6 +40,7 @@ class UserResponse(UserBase):
     current_streak: int
     longest_streak: int
     last_activity_date: Optional[date] = None
+    is_admin: bool = False
     created_at: datetime
     
     class Config:
@@ -50,11 +52,134 @@ class UserUpdate(BaseModel):
     target_language: Optional[str] = None
 
 
+# Admin User Schemas
+class AdminUserCreate(BaseModel):
+    email: EmailStr
+    username: str
+    password: str
+    is_admin: bool = False
+
+
+class AdminUserUpdate(BaseModel):
+    email: Optional[EmailStr] = None
+    username: Optional[str] = None
+    password: Optional[str] = None
+    native_language: Optional[str] = None
+    target_language: Optional[str] = None
+    xp_points: Optional[int] = None
+    level: Optional[int] = None
+    is_admin: Optional[bool] = None
+
+
+class AdminUserResponse(BaseModel):
+    id: int
+    email: str
+    username: str
+    native_language: Optional[str]
+    target_language: Optional[str]
+    xp_points: int
+    level: int
+    current_streak: int
+    longest_streak: int
+    last_activity_date: Optional[date]
+    is_admin: bool
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True
+
+
 # Language Schemas
 class LanguageSchema(BaseModel):
     code: str
     name: str
     native_name: str
+
+
+class LanguageCreate(BaseModel):
+    code: str
+    name: str
+    native_name: str
+    is_active: bool = True
+
+
+class LanguageUpdate(BaseModel):
+    code: Optional[str] = None
+    name: Optional[str] = None
+    native_name: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+class LanguageResponse(BaseModel):
+    id: int
+    code: str
+    name: str
+    native_name: str
+    is_active: bool
+    created_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+
+# LessonCategory Schemas
+class LessonCategoryCreate(BaseModel):
+    name: str
+    description: Optional[str] = None
+    icon: Optional[str] = None
+    order: int = 0
+    is_active: bool = True
+
+
+class LessonCategoryUpdate(BaseModel):
+    name: Optional[str] = None
+    description: Optional[str] = None
+    icon: Optional[str] = None
+    order: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class LessonCategoryResponse(BaseModel):
+    id: int
+    name: str
+    description: Optional[str]
+    icon: Optional[str]
+    order: int
+    is_active: bool
+    created_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
+
+
+# TheoryTopic Schemas
+class TheoryTopicCreate(BaseModel):
+    topic: str
+    description: Optional[str] = None
+    icon: Optional[str] = None
+    order: int = 0
+    is_active: bool = True
+
+
+class TheoryTopicUpdate(BaseModel):
+    topic: Optional[str] = None
+    description: Optional[str] = None
+    icon: Optional[str] = None
+    order: Optional[int] = None
+    is_active: Optional[bool] = None
+
+
+class TheoryTopicResponse(BaseModel):
+    id: int
+    topic: str
+    description: Optional[str]
+    icon: Optional[str]
+    order: int
+    is_active: bool
+    created_at: Optional[datetime] = None
+    
+    class Config:
+        from_attributes = True
 
 
 # Lesson Schemas

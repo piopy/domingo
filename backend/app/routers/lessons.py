@@ -3,22 +3,51 @@ from sqlalchemy.orm import Session
 from typing import List
 from app.database import get_db
 from app.auth import get_current_user
-from app.models import User, Lesson, UserProgress, SUPPORTED_LANGUAGES, LESSON_CATEGORIES
+from app.models import (
+    User, Lesson, UserProgress, 
+    Language, LessonCategory,
+    SUPPORTED_LANGUAGES, LESSON_CATEGORIES
+)
 from app.schemas import LessonResponse, LanguageSchema
 
 router = APIRouter(prefix="/api/lessons", tags=["Lessons"])
 
 
-@router.get("/languages", response_model=List[LanguageSchema])
-def get_languages():
-    """Ottiene la lista delle lingue supportate"""
+def get_languages_from_db(db: Session) -> List[dict]:
+    """Ottiene le lingue dal database o usa i fallback"""
+    languages = db.query(Language).filter(Language.is_active == True).all()
+    
+    if languages:
+        return [
+            {"code": l.code, "name": l.name, "native_name": l.native_name}
+            for l in languages
+        ]
+    
     return SUPPORTED_LANGUAGES
 
 
-@router.get("/categories")
-def get_categories():
-    """Ottiene la lista delle categorie di lezioni"""
+def get_categories_from_db(db: Session) -> List[str]:
+    """Ottiene le categorie dal database o usa i fallback"""
+    categories = db.query(LessonCategory).filter(
+        LessonCategory.is_active == True
+    ).order_by(LessonCategory.order).all()
+    
+    if categories:
+        return [c.name for c in categories]
+    
     return LESSON_CATEGORIES
+
+
+@router.get("/languages", response_model=List[LanguageSchema])
+def get_languages(db: Session = Depends(get_db)):
+    """Ottiene la lista delle lingue supportate"""
+    return get_languages_from_db(db)
+
+
+@router.get("/categories")
+def get_categories(db: Session = Depends(get_db)):
+    """Ottiene la lista delle categorie di lezioni"""
+    return get_categories_from_db(db)
 
 
 @router.get("/", response_model=List[LessonResponse])
@@ -119,10 +148,13 @@ def generate_lessons_for_user(
     if existing:
         return {"message": "Le lezioni esistono già", "created": 0}
     
+    # Ottieni le categorie dal database
+    categories = get_categories_from_db(db)
+    
     # Crea lezioni per ogni categoria e livello
     created_count = 0
     for level in range(1, 4):  # 3 livelli
-        for idx, category in enumerate(LESSON_CATEGORIES):
+        for idx, category in enumerate(categories):
             lesson = Lesson(
                 title=f"{category} - Livello {level}",
                 description=f"Impara vocaboli e frasi relative a {category.lower()}",

@@ -18,6 +18,7 @@ class User(Base):
     current_streak = Column(Integer, default=0)
     longest_streak = Column(Integer, default=0)
     last_activity_date = Column(Date, nullable=True)
+    is_admin = Column(Boolean, default=False)  # Flag admin
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Relationships
@@ -105,7 +106,49 @@ class TheoryProgress(Base):
     completed_at = Column(DateTime, nullable=True)
 
 
-# Lista delle lingue supportate
+# ============== TABELLE DI CONFIGURAZIONE DINAMICA ==============
+
+class Language(Base):
+    """Lingue supportate dall'applicazione"""
+    __tablename__ = "languages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    code = Column(String(10), unique=True, nullable=False, index=True)
+    name = Column(String(100), nullable=False)
+    native_name = Column(String(100), nullable=False)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class LessonCategory(Base):
+    """Categorie delle lezioni pratiche"""
+    __tablename__ = "lesson_categories"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String(100), nullable=False)
+    description = Column(Text, nullable=True)
+    icon = Column(String(50), nullable=True)  # Emoji o nome icona
+    order = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class TheoryTopic(Base):
+    """Argomenti teorici per le lezioni di grammatica"""
+    __tablename__ = "theory_topics"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    topic = Column(String(100), nullable=False)
+    description = Column(Text, nullable=True)
+    icon = Column(String(50), nullable=True)  # Emoji o nome icona
+    order = Column(Integer, default=0)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+# ============== DATI DI FALLBACK (per retrocompatibilità) ==============
+
+# Lista delle lingue supportate (fallback se DB vuoto)
 SUPPORTED_LANGUAGES = [
     {"code": "sq", "name": "Albanese", "native_name": "Shqip"},
     {"code": "it", "name": "Italiano", "native_name": "Italiano"},
@@ -129,7 +172,7 @@ SUPPORTED_LANGUAGES = [
     {"code": "pl", "name": "Polacco", "native_name": "Polski"},
 ]
 
-# Categorie lezioni
+# Categorie lezioni (fallback se DB vuoto)
 LESSON_CATEGORIES = [
     "Basi",
     "Saluti",
@@ -151,7 +194,7 @@ LESSON_CATEGORIES = [
     "Frasi Utili"
 ]
 
-# Argomenti per lezioni teoriche
+# Argomenti per lezioni teoriche (fallback se DB vuoto)
 THEORY_TOPICS = [
     {"topic": "Alfabeto e Pronuncia", "description": "Le basi della pronuncia e l'alfabeto"},
     {"topic": "Articoli", "description": "Articoli determinativi e indeterminativi"},

@@ -5,16 +5,31 @@ from datetime import datetime
 import json
 from app.database import get_db
 from app.auth import get_current_user
-from app.models import User, TheoryLesson, TheoryProgress, THEORY_TOPICS
+from app.models import User, TheoryLesson, TheoryProgress, TheoryTopic, THEORY_TOPICS
 from app.services.ai_service import ai_service
 
 router = APIRouter(prefix="/api/theory", tags=["Theory Lessons"])
 
 
-@router.get("/topics")
-def get_theory_topics():
-    """Ottiene la lista degli argomenti teorici disponibili"""
+def get_topics_from_db(db: Session) -> List[dict]:
+    """Ottiene i topics dal database o usa i fallback"""
+    topics = db.query(TheoryTopic).filter(
+        TheoryTopic.is_active == True
+    ).order_by(TheoryTopic.order).all()
+    
+    if topics:
+        return [
+            {"topic": t.topic, "description": t.description, "icon": t.icon}
+            for t in topics
+        ]
+    
     return THEORY_TOPICS
+
+
+@router.get("/topics")
+def get_theory_topics(db: Session = Depends(get_db)):
+    """Ottiene la lista degli argomenti teorici disponibili"""
+    return get_topics_from_db(db)
 
 
 @router.get("/lessons")
@@ -173,9 +188,10 @@ def generate_theory_lesson(
         if lesson_data.get('common_mistakes'):
             full_content += f"\n\n## ⚠️ Errori Comuni\n{lesson_data.get('common_mistakes')}"
         
-        # Trova l'ordine
+        # Trova l'ordine dal database
+        topics = get_topics_from_db(db)
         topic_order = next(
-            (i for i, t in enumerate(THEORY_TOPICS) if t["topic"] == topic),
+            (i for i, t in enumerate(topics) if t["topic"] == topic),
             0
         )
         
@@ -221,8 +237,11 @@ def generate_all_theory_lessons(
     if existing > 0:
         return {"message": f"Esistono già {existing} lezioni", "created": 0}
     
+    # Ottieni i topics dal database
+    topics = get_topics_from_db(db)
+    
     created = 0
-    for idx, topic_info in enumerate(THEORY_TOPICS[:10]):  # Prime 10 lezioni base
+    for idx, topic_info in enumerate(topics[:10]):  # Prime 10 lezioni base
         try:
             lesson_data = ai_service.generate_theory_lesson(
                 topic=topic_info["topic"],

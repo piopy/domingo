@@ -16,6 +16,9 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     OPENAI_MODEL: str = "gemini-1.5-flash"
     
+    # Codice segreto per registrare admin
+    ADMIN_SECRET_CODE: str = "DOMINGO_ADMIN_2024"
+    
     class Config:
         env_file = ".env"
 
