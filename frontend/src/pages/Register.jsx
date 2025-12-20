@@ -8,6 +8,8 @@ function Register() {
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
+  const [adminCode, setAdminCode] = useState('')
+  const [showAdminField, setShowAdminField] = useState(false)
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
@@ -30,7 +32,7 @@ function Register() {
     setLoading(true)
 
     try {
-      await apiRegister(email, username, password)
+      await apiRegister(email, username, password, adminCode || null)
       const tokenData = await apiLogin(email, password)
       const userData = await getMe()
       login(tokenData.access_token, userData)
@@ -97,6 +99,19 @@ function Register() {
             />
           </div>
 
+          {/* Campo nascosto per codice admin */}
+          {showAdminField && (
+            <div className="form-group">
+              <label>🔐 Codice Admin</label>
+              <input
+                type="password"
+                value={adminCode}
+                onChange={(e) => setAdminCode(e.target.value)}
+                placeholder="Inserisci il codice admin"
+              />
+            </div>
+          )}
+
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
             {loading ? 'Registrazione...' : 'Registrati'}
           </button>
@@ -104,6 +119,21 @@ function Register() {
 
         <div className="auth-link">
           Hai già un account? <Link to="/login">Accedi</Link>
+        </div>
+        
+        {/* Link discreto per mostrare campo admin */}
+        <div 
+          style={{ 
+            fontSize: '12px', 
+            color: 'var(--text-secondary)', 
+            cursor: 'pointer',
+            marginTop: '20px',
+            opacity: 0.5,
+            textAlign: 'center'
+          }}
+          onClick={() => setShowAdminField(!showAdminField)}
+        >
+          {showAdminField ? 'Nascondi opzioni avanzate' : '🔧'}
         </div>
       </div>
     </div>

@@ -1,10 +1,15 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routers import auth, lessons, exercises, progress, theory
+from app.routers import auth, lessons, exercises, progress, theory, configuration, admin
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
+
+# Seed automatico all'avvio
+from scripts.seed_data import main as seed_database
+seed_database()
+
 
 app = FastAPI(
     title="Domingo API",
@@ -27,6 +32,8 @@ app.include_router(lessons.router)
 app.include_router(exercises.router)
 app.include_router(progress.router)
 app.include_router(theory.router)
+app.include_router(configuration.router)
+app.include_router(admin.router)
 
 
 @app.get("/")

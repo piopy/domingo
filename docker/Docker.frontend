@@ -1,0 +1,15 @@
+FROM node:20-alpine
+
+WORKDIR /app
+
+# Copia i file di configurazione delle dipendenze
+COPY package.json ./
+
+# Installa le dipendenze (incluse dev dependencies)
+RUN npm install
+
+# Copia il codice sorgente
+COPY . .
+
+# Comando di avvio per development
+CMD ["npm", "run", "dev", "--", "--host", "0.0.0.0"]

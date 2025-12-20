@@ -11,6 +11,7 @@ import Profile from './pages/Profile'
 import Leaderboard from './pages/Leaderboard'
 import Theory from './pages/Theory'
 import TheoryLesson from './pages/TheoryLesson'
+import Admin from './pages/Admin'
 
 function App() {
   return (
@@ -57,6 +58,11 @@ function App() {
           <Route path="/leaderboard" element={
             <ProtectedRoute>
               <Leaderboard />
+            </ProtectedRoute>
+          } />
+          <Route path="/admin" element={
+            <ProtectedRoute>
+              <Admin />
             </ProtectedRoute>
           } />
           <Route path="/" element={<Navigate to="/dashboard" replace />} />

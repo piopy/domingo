@@ -41,8 +41,12 @@ export const login = async (email, password) => {
   return response.data
 }
 
-export const register = async (email, username, password) => {
-  const response = await api.post('/auth/register', { email, username, password })
+export const register = async (email, username, password, adminCode = null) => {
+  const payload = { email, username, password }
+  if (adminCode) {
+    payload.admin_code = adminCode
+  }
+  const response = await api.post('/auth/register', payload)
   return response.data
 }
 
@@ -59,7 +63,136 @@ export const updateLanguages = async (nativeLanguage, targetLanguage) => {
   return response.data
 }
 
-// Lessons
+// ============== CONFIGURATION API (Public) ==============
+
+// Languages (from config)
+export const getConfigLanguages = async () => {
+  const response = await api.get('/config/languages')
+  return response.data
+}
+
+// Categories (from config)
+export const getConfigCategories = async () => {
+  const response = await api.get('/config/categories')
+  return response.data
+}
+
+// Theory Topics (from config)
+export const getConfigTopics = async () => {
+  const response = await api.get('/config/topics')
+  return response.data
+}
+
+// ============== ADMIN API ==============
+
+// Admin Stats
+export const getAdminStats = async () => {
+  const response = await api.get('/admin/stats')
+  return response.data
+}
+
+// Admin - Users
+export const getAdminUsers = async () => {
+  const response = await api.get('/admin/users')
+  return response.data
+}
+
+export const getAdminUser = async (userId) => {
+  const response = await api.get(`/admin/users/${userId}`)
+  return response.data
+}
+
+export const createAdminUser = async (userData) => {
+  const response = await api.post('/admin/users', userData)
+  return response.data
+}
+
+export const updateAdminUser = async (userId, userData) => {
+  const response = await api.put(`/admin/users/${userId}`, userData)
+  return response.data
+}
+
+export const deleteAdminUser = async (userId) => {
+  const response = await api.delete(`/admin/users/${userId}`)
+  return response.data
+}
+
+export const toggleAdminStatus = async (userId) => {
+  const response = await api.post(`/admin/users/${userId}/toggle-admin`)
+  return response.data
+}
+
+// Admin - Languages
+export const getAdminLanguages = async () => {
+  const response = await api.get('/admin/languages')
+  return response.data
+}
+
+export const createAdminLanguage = async (languageData) => {
+  const response = await api.post('/admin/languages', languageData)
+  return response.data
+}
+
+export const updateAdminLanguage = async (languageId, languageData) => {
+  const response = await api.put(`/admin/languages/${languageId}`, languageData)
+  return response.data
+}
+
+export const deleteAdminLanguage = async (languageId) => {
+  const response = await api.delete(`/admin/languages/${languageId}`)
+  return response.data
+}
+
+// Admin - Categories
+export const getAdminCategories = async () => {
+  const response = await api.get('/admin/categories')
+  return response.data
+}
+
+export const createAdminCategory = async (categoryData) => {
+  const response = await api.post('/admin/categories', categoryData)
+  return response.data
+}
+
+export const updateAdminCategory = async (categoryId, categoryData) => {
+  const response = await api.put(`/admin/categories/${categoryId}`, categoryData)
+  return response.data
+}
+
+export const deleteAdminCategory = async (categoryId) => {
+  const response = await api.delete(`/admin/categories/${categoryId}`)
+  return response.data
+}
+
+// Admin - Topics
+export const getAdminTopics = async () => {
+  const response = await api.get('/admin/topics')
+  return response.data
+}
+
+export const createAdminTopic = async (topicData) => {
+  const response = await api.post('/admin/topics', topicData)
+  return response.data
+}
+
+export const updateAdminTopic = async (topicId, topicData) => {
+  const response = await api.put(`/admin/topics/${topicId}`, topicData)
+  return response.data
+}
+
+export const deleteAdminTopic = async (topicId) => {
+  const response = await api.delete(`/admin/topics/${topicId}`)
+  return response.data
+}
+
+// Admin - Seed Database
+export const seedDatabase = async () => {
+  const response = await api.post('/admin/seed')
+  return response.data
+}
+
+// ============== LESSONS API ==============
+
 export const getLanguages = async () => {
   const response = await api.get('/lessons/languages')
   return response.data
@@ -85,7 +218,18 @@ export const generateLessons = async () => {
   return response.data
 }
 
-// Exercises
+export const getMissingCategories = async () => {
+  const response = await api.get('/lessons/missing-categories')
+  return response.data
+}
+
+export const generateLessonsForCategory = async (categoryName) => {
+  const response = await api.post(`/lessons/generate-category/${encodeURIComponent(categoryName)}`)
+  return response.data
+}
+
+// ============== EXERCISES API ==============
+
 export const getExerciseTypes = async () => {
   const response = await api.get('/exercises/types')
   return response.data
@@ -117,7 +261,8 @@ export const completeLesson = async (lessonId, score) => {
   return response.data
 }
 
-// Progress
+// ============== PROGRESS API ==============
+
 export const getProgress = async () => {
   const response = await api.get('/progress/')
   return response.data
@@ -133,7 +278,8 @@ export const getExerciseHistory = async (limit = 20) => {
   return response.data
 }
 
-// Theory Lessons
+// ============== THEORY LESSONS API ==============
+
 export const getTheoryTopics = async () => {
   const response = await api.get('/theory/topics')
   return response.data

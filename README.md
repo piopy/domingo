@@ -1,6 +1,6 @@
-# 🇦🇱 ALingo - Impara le Lingue Giocando
+# 🇦🇱 Domingo - Impara le Lingue Giocando
 
-ALingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un focus particolare sull'albanese. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
+Domingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un focus particolare sull'albanese. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
 
 ## ✨ Caratteristiche
 
@@ -23,12 +23,12 @@ ALingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un
 - **Backend**: Python + FastAPI
 - **Database**: MySQL
 - **AI**: OpenAI SDK (compatibile con Gemini/Claude)
+- **Containerizzazione**: Docker + Docker Compose
 
 ## 📋 Prerequisiti
 
-- Python 3.10+
-- Node.js 18+
-- MySQL 8.0+
+- Docker
+- Docker Compose
 - API Key per Gemini/OpenAI/Claude
 
 ## 🚀 Installazione
@@ -36,37 +36,19 @@ ALingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un
 ### 1. Clona il repository
 
 ```bash
-cd c:\Users\anton\Desktop\alingo
+git clone <repository-url>
+cd babilonia-privato
 ```
 
-### 2. Configura il Database MySQL
+### 2. Configura le variabili d'ambiente
 
-Crea un database MySQL:
-
-```sh
-docker run --name alingo-mysql -e MYSQL_ROOT_PASSWORD=root -e MYSQL_DATABASE=alingo -p 3306:3306  mysql:8.0 
-```
-
-### 3. Configura il Backend
-
-```bash
-cd backend
-
-# Crea un ambiente virtuale
-python -m venv venv
-
-# Attiva l'ambiente virtuale (Windows)
-.\venv\Scripts\activate
-
-# Installa le dipendenze
-pip install -r requirements.txt
-```
-
-Crea il file `.env` nella cartella `backend`:
+Crea il file `.env` nella root del progetto:
 
 ```env
 # Database
-DATABASE_URL=mysql+pymysql://root:LA_TUA_PASSWORD@localhost:3306/alingo
+MYSQL_ROOT_PASSWORD=root
+MYSQL_DATABASE=Domingo
+DATABASE_URL=mysql+pymysql://root:root@db:3306/Domingo
 
 # JWT (cambia questa chiave in produzione!)
 SECRET_KEY=una-chiave-segreta-molto-lunga-e-casuale
@@ -102,45 +84,57 @@ OPENAI_BASE_URL=https://api.anthropic.com/v1
 OPENAI_MODEL=claude-3-haiku-20240307
 ```
 
-### 4. Configura il Frontend
-
-```bash
-cd frontend
-
-# Installa le dipendenze
-npm install
-```
-
 ## ▶️ Avvio dell'Applicazione
 
-### Avvia il Backend
+### Avvia tutti i servizi con Docker Compose
 
 ```bash
-cd backend
-
-# Attiva l'ambiente virtuale (se non già attivo)
-.\venv\Scripts\activate
-
-# Avvia il server
-uvicorn main:app --reload --host 0.0.0.0 --port 8000
+docker-compose up -d
 ```
 
-Il backend sarà disponibile su: http://localhost:8000
+Questo comando avvierà:
+- **Database MySQL** sulla porta 3306
+- **Backend FastAPI** sulla porta 8000
+- **Frontend React** sulla porta 3000
 
-Documentazione API: http://localhost:8000/docs
-
-### Avvia il Frontend
-
-In un nuovo terminale:
+### Verifica lo stato dei container
 
 ```bash
-cd frontend
-
-# Avvia il server di sviluppo
-npm run dev
+docker-compose ps
 ```
 
-Il frontend sarà disponibile su: http://localhost:3000
+### Visualizza i log
+
+```bash
+# Tutti i servizi
+docker-compose logs -f
+
+# Solo il backend
+docker-compose logs -f backend
+
+# Solo il frontend
+docker-compose logs -f frontend
+```
+
+### Ferma i servizi
+
+```bash
+docker-compose down
+```
+
+### Riavvia i servizi dopo modifiche
+
+```bash
+docker-compose down
+docker-compose up -d --build
+```
+
+## 🌐 URL dell'Applicazione
+
+- **Frontend**: http://localhost:3000
+- **Backend API**: http://localhost:8000
+- **Documentazione API**: http://localhost:8000/docs
+- **MySQL**: localhost:3306
 
 ## 📱 Come Usare l'App
 
@@ -154,58 +148,107 @@ Il frontend sarà disponibile su: http://localhost:3000
 ## 📁 Struttura del Progetto
 
 ```
-alingo/
+babilonia-privato/
+├── docker-compose.yml       # Orchestrazione container
+├── .env                     # Configurazione (da creare)
 ├── backend/
-│   ├── main.py              # Entry point FastAPI
-│   ├── requirements.txt     # Dipendenze Python
-│   ├── .env                 # Configurazione (da creare)
+│   ├── Dockerfile          # Immagine Docker backend
+│   ├── main.py             # Entry point FastAPI
+│   ├── requirements.txt    # Dipendenze Python
 │   └── app/
-│       ├── auth.py          # Autenticazione JWT
-│       ├── config.py        # Configurazione app
-│       ├── database.py      # Connessione DB
-│       ├── models.py        # Modelli SQLAlchemy
-│       ├── schemas.py       # Schemi Pydantic
-│       ├── routers/         # API endpoints
-│       │   ├── auth.py
-│       │   ├── exercises.py
-│       │   ├── lessons.py
-│       │   └── progress.py
+│       ├── auth.py         # Autenticazione JWT
+│       ├── config.py       # Configurazione app
+│       ├── database.py     # Connessione DB
+│       ├── models.py       # Modelli SQLAlchemy
+│       ├── schemas.py      # Schemi Pydantic
+│       ├── routers/        # API endpoints
 │       └── services/
 │           └── ai_service.py  # Integrazione OpenAI
 ├── frontend/
+│   ├── Dockerfile          # Immagine Docker frontend
 │   ├── index.html
 │   ├── package.json
 │   ├── vite.config.js
 │   └── src/
 │       ├── main.jsx
 │       ├── App.jsx
-│       ├── context/         # Context React
-│       ├── components/      # Componenti riutilizzabili
-│       ├── pages/           # Pagine dell'app
-│       ├── services/        # API client
-│       └── styles/          # CSS
+│       ├── context/        # Context React
+│       ├── components/     # Componenti riutilizzabili
+│       ├── pages/          # Pagine dell'app
+│       ├── services/       # API client
+│       └── styles/         # CSS
 └── README.md
 ```
 
 ## 🔧 Troubleshooting
 
+### I container non si avviano
+```bash
+# Verifica i log per errori
+docker-compose logs
+
+# Ricostruisci le immagini
+docker-compose down
+docker-compose up -d --build
+```
+
 ### Errore di connessione al database
-- Verifica che MySQL sia in esecuzione
-- Controlla le credenziali nel file `.env`
-- Assicurati che il database `alingo` esista
+```bash
+# Verifica che il container MySQL sia in esecuzione
+docker-compose ps
+
+# Controlla i log del database
+docker-compose logs db
+
+# Assicurati che le credenziali nel .env siano corrette
+```
 
 ### Errore API AI
-- Verifica che l'API key sia corretta
+- Verifica che l'API key nel file `.env` sia corretta
 - Controlla che il `OPENAI_BASE_URL` corrisponda al provider scelto
 - Verifica i limiti di rate del tuo piano API
 
-### Errore CORS
-- Assicurati che il backend sia in esecuzione su porta 8000
-- Verifica che il frontend sia in esecuzione su porta 3000
+### Il frontend non si collega al backend
+- Assicurati che tutti i container siano in esecuzione: `docker-compose ps`
+- Verifica che non ci siano conflitti di porte
+- Controlla i log: `docker-compose logs frontend backend`
+
+### Reset completo dell'ambiente
+
+```bash
+# Ferma e rimuovi tutti i container, volumi e immagini
+docker-compose down -v
+docker-compose up -d --build
+```
+
+## 🛠️ Sviluppo
+
+### Accedi ai container
+
+```bash
+# Backend
+docker-compose exec backend bash
+
+# Frontend
+docker-compose exec frontend sh
+
+# Database
+docker-compose exec db mysql -u root -p
+```
+
+### Esegui comandi nel backend
+
+```bash
+# Entra nel container
+docker-compose exec backend bash
+
+# Esegui migrazioni o altri comandi Python
+python -m app.script_name
+```
 
 ## 🤝 Contribuire
 
-Sentiti libero di aprire issue e pull request per migliorare ALingo!
+Sentiti libero di aprire issue e pull request per migliorare Domingo!
 
 ## 📄 Licenza
 
@@ -213,4 +256,4 @@ Questo progetto è a scopo educativo.
 
 ---
 
-**Buono studio con ALingo! 🇦🇱📚**
+**Buono studio con Domingo! 🇦🇱📚**

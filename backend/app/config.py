@@ -4,7 +4,7 @@ from typing import Optional
 
 class Settings(BaseSettings):
     # Database
-    DATABASE_URL: str = "mysql+pymysql://root:password@localhost:3306/alingo"
+    DATABASE_URL: str = "mysql+pymysql://root:password@localhost:3306/domingo"
     
     # JWT
     SECRET_KEY: str = "your-super-secret-key-change-in-production"
@@ -16,8 +16,11 @@ class Settings(BaseSettings):
     OPENAI_BASE_URL: str = "https://generativelanguage.googleapis.com/v1beta/openai/"
     OPENAI_MODEL: str = "gemini-1.5-flash"
     
-    class Config:
-        env_file = ".env"
+    # Codice segreto per registrare admin
+    ADMIN_SECRET_CODE: str = "DOMINGO_ADMIN_2024"
+    
+    # class Config:             # Non legge più da .env ma dagli envs dati da compose
+    #     env_file = ".env"
 
 
 settings = Settings()

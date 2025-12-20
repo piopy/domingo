@@ -1,0 +1,62 @@
+FROM python:3.10-slim as build
+
+ENV USERNAME=piopy
+
+RUN mkdir /app
+
+ENV VIRTUAL_ENV=/home/${USERNAME}/.local \
+    PATH="/home/${USERNAME}/.local/bin:$PATH"
+
+WORKDIR /app
+
+RUN pip install uv==0.2.22
+COPY pyproject.toml .
+
+RUN uv venv $VIRTUAL_ENV 
+RUN uv pip install -r pyproject.toml  --no-cache
+
+###########################################################
+
+FROM python:3.10-slim
+
+ENV USERNAME=piopy \
+    USER_UID=1000 \
+    USER_GID=1000
+
+
+ENV PYTHONFAULTHANDLER=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONHASHSEED=random \
+    PIP_NO_CACHE_DIR=off \
+    PIP_DISABLE_PIP_VERSION_CHECK=on \
+    PIP_DEFAULT_TIMEOUT=100 
+
+
+RUN groupadd --gid $USER_GID $USERNAME \
+    && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
+    && apt-get update --allow-insecure-repositories \
+    && apt-get install --no-install-recommends -y sudo tzdata \
+    && apt-get clean \
+    && echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME \
+    && chmod 0440 /etc/sudoers.d/$USERNAME
+
+
+COPY --from=build --chown=$USERNAME:$USERNAME "/home/${USERNAME}/.local" "/home/${USERNAME}/.local/"
+
+# Timezone
+RUN ln -snf /usr/share/zoneinfo/Europe/Rome /etc/localtime && echo "Europe/Rome" > /etc/timezone
+
+# Create a directory and make it accessible to the user
+RUN mkdir -p  /app /home/$USERNAME/.local/share /home/$USERNAME/.local/lib
+RUN chown -R $USERNAME:$USERNAME /app
+
+# Let the user know about the depencies in PATH variable
+USER $USERNAME
+ENV PATH="${PATH}:/home/${USERNAME}/.local/bin"
+
+WORKDIR /app
+
+COPY . .
+
+# Comando di avvio
+CMD ["uvicorn", "main:app", "--reload", "--host", "0.0.0.0", "--port", "8000"]

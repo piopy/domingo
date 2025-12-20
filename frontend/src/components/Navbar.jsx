@@ -64,6 +64,14 @@ function Navbar() {
               >
                 Profilo
               </Link>
+              {user.is_admin && (
+                <Link 
+                  to="/admin" 
+                  className={`nav-link admin-link ${location.pathname === '/admin' ? 'active' : ''}`}
+                >
+                  🔐 Admin
+                </Link>
+              )}
               <button onClick={handleLogout} className="nav-link" style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
                 Esci
               </button>

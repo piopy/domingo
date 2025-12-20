@@ -34,8 +34,19 @@ def register(user_data: UserCreate, db: Session = Depends(get_db)):
             detail="Username already taken"
         )
     
+    # Verifica se l'utente vuole essere admin
+    is_admin = False
+    if user_data.admin_code:
+        if user_data.admin_code == settings.ADMIN_SECRET_CODE:
+            is_admin = True
+        else:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Codice admin non valido"
+            )
+    
     # Create new user
-    user = create_user(db, user_data.email, user_data.username, user_data.password)
+    user = create_user(db, user_data.email, user_data.username, user_data.password, is_admin=is_admin)
     return user
 
 
