@@ -1,52 +1,70 @@
-version: '3.8'
-
 services:
-  alingo-mysql:
+  domingo-mysql:
     image: mysql:8.0
-    container_name: alingo-mysql
+    container_name: domingo-mysql
     environment:
-      MYSQL_ROOT_PASSWORD: root
-      MYSQL_DATABASE: alingo
+      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
+      MYSQL_DATABASE: "${DB_NAME}"
+    restart: unless-stopped
     ports:
-      - "3306:3306"
-    # volumes:
-    #   - mysql_data:/var/lib/mysql
+      - "${DB_PORT}:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
       interval: 10s
       timeout: 5s
       retries: 5
+    networks:
+      domingonet:
+        aliases:
+          - domingo-mysql
 
-  alingo-backend:
+  domingo-backend:
     build:
       context: ./backend
       dockerfile: ../docker/Docker.backend
-    container_name: alingo-backend
+    container_name: domingo-backend
+    env_file:
+      - envs/backend.${ENV_MODE}.env
     ports:
-      - "8000:8000"
+      - "${BACKEND_PORT}:8000"
     environment:
-      - DATABASE_URL=mysql+pymysql://root:root@alingo-mysql:3306/alingo
+      - DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@domingo-mysql:3306/${DB_NAME}
     depends_on:
-      alingo-mysql:
+      domingo-mysql:
         condition: service_healthy
     volumes:
       - ./backend:/app
     restart: unless-stopped
+    networks:
+      domingonet:
+        aliases:
+          - domingo-backend
 
-  alingo-frontend:
+  domingo-frontend:
     build:
       context: ./frontend
       dockerfile: ../docker/Docker.frontend
-    container_name: alingo-frontend
+    container_name: domingo-frontend
     ports:
-      - "3000:3000"
+      - "${FRONTEND_PORT}:3000"
     environment:
-      - VITE_API_URL=http://localhost:8000
+      - VITE_API_URL=http://domingo-backend:8000
     depends_on:
-      - alingo-backend
+      - domingo-backend
     volumes:
       - ./frontend:/app
+      - /app/node_modules
     restart: unless-stopped
+    networks:
+      domingonet:
+        aliases:
+          - domingo-frontend
 
 volumes:
   mysql_data:
+
+networks:
+  domingonet:
+    driver: bridge

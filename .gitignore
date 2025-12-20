@@ -209,3 +209,6 @@ __marimo__/
 node_modules
 poetry.lock
 Zone.Identifier
+
+envs/*
+!envs/backend.local.env
