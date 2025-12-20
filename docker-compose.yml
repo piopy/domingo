@@ -1,0 +1,52 @@
+version: '3.8'
+
+services:
+  alingo-mysql:
+    image: mysql:8.0
+    container_name: alingo-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: alingo
+    ports:
+      - "3306:3306"
+    # volumes:
+    #   - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  alingo-backend:
+    build:
+      context: ./backend
+      dockerfile: ../docker/Docker.backend
+    container_name: alingo-backend
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=mysql+pymysql://root:root@alingo-mysql:3306/alingo
+    depends_on:
+      alingo-mysql:
+        condition: service_healthy
+    volumes:
+      - ./backend:/app
+    restart: unless-stopped
+
+  alingo-frontend:
+    build:
+      context: ./frontend
+      dockerfile: ../docker/Docker.frontend
+    container_name: alingo-frontend
+    ports:
+      - "3000:3000"
+    environment:
+      - VITE_API_URL=http://localhost:8000
+    depends_on:
+      - alingo-backend
+    volumes:
+      - ./frontend:/app
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
