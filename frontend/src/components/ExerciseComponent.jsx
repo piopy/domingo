@@ -4,6 +4,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
   const [userAnswer, setUserAnswer] = useState('')
   const [selectedOption, setSelectedOption] = useState(null)
   const [matchingState, setMatchingState] = useState({ left: null, right: null, matched: [] })
+  const [shuffledRightItems, setShuffledRightItems] = useState([])
   const [sentenceWords, setSentenceWords] = useState([])
   const [availableWords, setAvailableWords] = useState([])
 
@@ -12,6 +13,12 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
     setUserAnswer('')
     setSelectedOption(null)
     setMatchingState({ left: null, right: null, matched: [] })
+    
+    // Initialize matching exercise with shuffled right items
+    if (exercise.type === 'matching' && exercise.options) {
+      const rightItems = exercise.options.map(p => p.right)
+      setShuffledRightItems([...rightItems].sort(() => Math.random() - 0.5))
+    }
     
     // Initialize word order exercise
     if (exercise.type === 'sentence_order' && exercise.options) {
@@ -152,7 +159,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 
       case 'matching':
         const leftItems = exercise.options?.map(p => p.left) || []
-        const rightItems = exercise.options?.map(p => p.right) || []
+        const rightItems = shuffledRightItems.length > 0 ? shuffledRightItems : (exercise.options?.map(p => p.right) || [])
         
         return (
           <div className="matching-container">

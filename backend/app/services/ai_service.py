@@ -7,29 +7,28 @@ from app.config import settings
 class AIService:
     def __init__(self):
         self.client = OpenAI(
-            api_key=settings.OPENAI_API_KEY,
-            base_url=settings.OPENAI_BASE_URL
+            api_key=settings.OPENAI_API_KEY, base_url=settings.OPENAI_BASE_URL
         )
         self.model = settings.OPENAI_MODEL
-    
+
     def generate_exercise(
         self,
         exercise_type: str,
         native_language: str,
         target_language: str,
         difficulty: int = 1,
-        topic: Optional[str] = None
+        topic: Optional[str] = None,
     ) -> dict:
         """Genera un esercizio usando l'AI"""
-        
+
         difficulty_desc = {
             1: "principiante (parole e frasi semplici)",
             2: "intermedio (frasi più complesse)",
-            3: "avanzato (espressioni idiomatiche e grammatica avanzata)"
+            3: "avanzato (espressioni idiomatiche e grammatica avanzata)",
         }
-        
+
         topic_instruction = f"L'argomento deve essere: {topic}." if topic else ""
-        
+
         prompts = {
             "translation": f"""Genera un esercizio di TRADUZIONE per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
@@ -42,7 +41,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "[traduzione corretta in {target_language}]",
     "hint": "[suggerimento opzionale]"
 }}""",
-
             "translation_reverse": f"""Genera un esercizio di TRADUZIONE INVERSA per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -54,7 +52,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "[traduzione corretta in {native_language}]",
     "hint": "[suggerimento opzionale]"
 }}""",
-
             "fill_blank": f"""Genera un esercizio di COMPLETAMENTO FRASE per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -66,7 +63,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "[parola mancante]",
     "hint": "[traduzione della frase completa in {native_language}]"
 }}""",
-
             "multiple_choice": f"""Genera un esercizio a SCELTA MULTIPLA per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -79,7 +75,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "[opzione corretta - deve essere identica a una delle options]",
     "hint": "[suggerimento opzionale]"
 }}""",
-
             "matching": f"""Genera un esercizio di ABBINAMENTO per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -99,7 +94,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "matching_pairs",
     "hint": "[suggerimento opzionale]"
 }}""",
-
             "comprehension": f"""Genera un esercizio di COMPRENSIONE DEL TESTO per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -115,7 +109,6 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "correct_answer": "[risposta corretta - deve essere identica a una delle options]",
     "hint": "[traduzione o spiegazione opzionale]"
 }}""",
-
             "sentence_order": f"""Genera un esercizio di RIORDINO FRASE per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 {topic_instruction}
@@ -127,27 +120,24 @@ Rispondi SOLO con un JSON valido nel seguente formato:
     "words": ["[parola1]", "[parola2]", "[parola3]", "[parola4]", "[parola5]"],
     "correct_answer": "[frase corretta con parole in ordine giusto]",
     "hint": "[traduzione della frase in {native_language}]"
-}}"""
+}}""",
         }
-        
+
         prompt = prompts.get(exercise_type, prompts["translation"])
-        
+
         try:
             response = self.client.chat.completions.create(
                 model=self.model,
                 messages=[
                     {
                         "role": "system",
-                        "content": "Sei un insegnante di lingue esperto. Genera esercizi educativi e interessanti. Rispondi SEMPRE e SOLO con JSON valido, senza testo aggiuntivo."
+                        "content": "Sei un insegnante di lingue esperto. Genera esercizi educativi e interessanti. Rispondi SEMPRE e SOLO con JSON valido, senza testo aggiuntivo.",
                     },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
+                    {"role": "user", "content": prompt},
                 ],
-                temperature=0.8
+                temperature=0.8,
             )
-            
+
             content = response.choices[0].message.content.strip()
             # Rimuovi eventuali markdown code blocks
             if content.startswith("```"):
@@ -155,19 +145,26 @@ Rispondi SOLO con un JSON valido nel seguente formato:
                 if content.startswith("json"):
                     content = content[4:]
             content = content.strip()
-            
-            return json.loads(content)
+
+            result = json.loads(content)
+
+            # Se è un esercizio matching con pairs, converti in options
+            if result.get("type") == "matching" and "pairs" in result:
+                result["options"] = result["pairs"]  # Mantieni pairs per il frontend
+            return result
         except json.JSONDecodeError as e:
             # Fallback exercise in caso di errore parsing
             return {
                 "type": exercise_type,
                 "question": f"Traduci: Ciao",
-                "correct_answer": "Përshëndetje" if target_language.lower() == "albanese" else "Hello",
-                "hint": "Un saluto comune"
+                "correct_answer": (
+                    "Përshëndetje" if target_language.lower() == "albanese" else "Hello"
+                ),
+                "hint": "Un saluto comune",
             }
         except Exception as e:
             raise Exception(f"Errore nella generazione dell'esercizio: {str(e)}")
-    
+
     def evaluate_answer(
         self,
         question: str,
@@ -175,35 +172,42 @@ Rispondi SOLO con un JSON valido nel seguente formato:
         correct_answer: str,
         exercise_type: str,
         native_language: str,
-        target_language: str
+        target_language: str,
     ) -> dict:
         """Valuta la risposta dell'utente usando l'AI"""
-        
-        
+
+        # Per esercizi matching, 'completed' indica che l'utente ha abbinato tutte le coppie
+        if exercise_type == "matching" and user_answer == "completed":
+            return {
+                "is_correct": True,
+                "explanation": "Perfetto! Hai abbinato tutte le coppie correttamente! 🎉",
+                "suggestion": "",
+            }
+
         # Prima fai un controllo base: se la risposta è vuota o troppo corta, è sbagliata
         if not user_answer or len(user_answer.strip()) < 1:
             print("DEBUG: Risposta vuota -> SBAGLIATA")
             return {
                 "is_correct": False,
                 "explanation": "Non hai inserito una risposta.",
-                "suggestion": f"La risposta corretta era: {correct_answer}"
+                "suggestion": f"La risposta corretta era: {correct_answer}",
             }
-        
+
         # Confronto diretto case-insensitive (controllo veloce)
         user_clean = user_answer.lower().strip()
         correct_clean = correct_answer.lower().strip()
-        
+
         print(f"DEBUG: user_clean='{user_clean}' vs correct_clean='{correct_clean}'")
-        
+
         # Se sono identiche, è sicuramente corretto
         if user_clean == correct_clean:
             print("DEBUG: Match esatto -> CORRETTO")
             return {
                 "is_correct": True,
                 "explanation": "Corretto! Ottimo lavoro! 🎉",
-                "suggestion": ""
+                "suggestion": "",
             }
-        
+
         # Prova con l'AI per valutazioni più sofisticate
         prompt = f"""Valuta la risposta dell'utente a questo esercizio di lingua.
 
@@ -233,34 +237,31 @@ Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringh
                 messages=[
                     {
                         "role": "system",
-                        "content": "Sei un insegnante di lingue paziente e incoraggiante. Valuta le risposte in modo accurato. Se la risposta non è corretta o è troppo diversa, segna is_correct come false. Rispondi SOLO con JSON valido."
+                        "content": "Sei un insegnante di lingue paziente e incoraggiante. Valuta le risposte in modo accurato. Se la risposta non è corretta o è troppo diversa, segna is_correct come false. Rispondi SOLO con JSON valido.",
                     },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
+                    {"role": "user", "content": prompt},
                 ],
-                temperature=0.1  # Bassa temperatura per valutazione più consistente
+                temperature=0.1,  # Bassa temperatura per valutazione più consistente
             )
-            
+
             content = response.choices[0].message.content.strip()
             if content.startswith("```"):
                 content = content.split("```")[1]
                 if content.startswith("json"):
                     content = content[4:]
             content = content.strip()
-           
+
             result = json.loads(content)
-            
+
             # Assicurati che is_correct sia un boolean
             is_correct = result.get("is_correct", False)
             if isinstance(is_correct, str):
                 is_correct = is_correct.lower() == "true"
-            
+
             return {
                 "is_correct": bool(is_correct),
                 "explanation": result.get("explanation", ""),
-                "suggestion": result.get("suggestion", "")
+                "suggestion": result.get("suggestion", ""),
             }
         except Exception as e:
             # Fallback: confronto più rigoroso
@@ -269,45 +270,45 @@ Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringh
                 return {
                     "is_correct": True,
                     "explanation": "Corretto!",
-                    "suggestion": ""
+                    "suggestion": "",
                 }
-            
+
             # Controlla se è almeno simile (80% delle lettere uguali)
             common = sum(1 for a, b in zip(user_clean, correct_clean) if a == b)
             max_len = max(len(user_clean), len(correct_clean))
             similarity = common / max_len if max_len > 0 else 0
-            
+
             if similarity > 0.85 and len(user_clean) >= len(correct_clean) * 0.8:
                 return {
                     "is_correct": True,
                     "explanation": "Corretto! (con piccole differenze)",
-                    "suggestion": ""
+                    "suggestion": "",
                 }
-            
+
             return {
                 "is_correct": False,
                 "explanation": f"La risposta corretta era: {correct_answer}",
-                "suggestion": "Riprova con più attenzione"
+                "suggestion": "Riprova con più attenzione",
             }
-    
+
     def generate_lesson_exercises(
         self,
         native_language: str,
         target_language: str,
         category: str,
         difficulty: int = 1,
-        count: int = 5
+        count: int = 5,
     ) -> List[dict]:
         """Genera una serie di esercizi per una lezione"""
-        
+
         exercise_types = [
             "translation",
-            "translation_reverse", 
+            "translation_reverse",
             "fill_blank",
             "multiple_choice",
-            "comprehension"
+            "comprehension",
         ]
-        
+
         exercises = []
         for i in range(count):
             ex_type = exercise_types[i % len(exercise_types)]
@@ -317,29 +318,25 @@ Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringh
                     native_language=native_language,
                     target_language=target_language,
                     difficulty=difficulty,
-                    topic=category
+                    topic=category,
                 )
                 exercises.append(exercise)
             except Exception as e:
                 continue
-        
+
         return exercises
 
     def generate_theory_lesson(
-        self,
-        topic: str,
-        native_language: str,
-        target_language: str,
-        level: int = 1
+        self, topic: str, native_language: str, target_language: str, level: int = 1
     ) -> dict:
         """Genera una lezione teorica sulla grammatica/teoria della lingua"""
-        
+
         level_desc = {
             1: "base, per principianti assoluti",
             2: "intermedio, con più dettagli",
-            3: "avanzato, con sfumature e eccezioni"
+            3: "avanzato, con sfumature e eccezioni",
         }
-        
+
         prompt = f"""Sei un insegnante esperto di {target_language}. Crea una lezione teorica completa sull'argomento "{topic}" per studenti che parlano {native_language}.
 
 Livello: {level_desc.get(level, level_desc[1])}
@@ -372,23 +369,20 @@ Rispondi con un JSON valido:
                 messages=[
                     {
                         "role": "system",
-                        "content": f"Sei un insegnante madrelingua di {target_language} con anni di esperienza nell'insegnamento a studenti stranieri. Crei lezioni chiare, pratiche e memorabili. Rispondi SOLO con JSON valido."
+                        "content": f"Sei un insegnante madrelingua di {target_language} con anni di esperienza nell'insegnamento a studenti stranieri. Crei lezioni chiare, pratiche e memorabili. Rispondi SOLO con JSON valido.",
                     },
-                    {
-                        "role": "user",
-                        "content": prompt
-                    }
+                    {"role": "user", "content": prompt},
                 ],
-                temperature=0.7
+                temperature=0.7,
             )
-            
+
             content = response.choices[0].message.content.strip()
             if content.startswith("```"):
                 content = content.split("```")[1]
                 if content.startswith("json"):
                     content = content[4:]
             content = content.strip()
-            
+
             return json.loads(content)
         except json.JSONDecodeError:
             return {
@@ -397,7 +391,7 @@ Rispondi con un JSON valido:
                 "content": "Contenuto non disponibile. Riprova più tardi.",
                 "examples": [],
                 "tips": "",
-                "common_mistakes": ""
+                "common_mistakes": "",
             }
         except Exception as e:
             raise Exception(f"Errore nella generazione della lezione: {str(e)}")

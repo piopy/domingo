@@ -48,10 +48,6 @@ def generate_exercise(
             "correct_answer": exercise.get("correct_answer", "")  # Includi la risposta corretta
         }
         
-        # Per matching, aggiungi pairs come options
-        if exercise.get("pairs"):
-            response["options"] = exercise.get("pairs")
-        
         # Per sentence_order, aggiungi words come options
         if exercise.get("words"):
             response["options"] = exercise.get("words")
