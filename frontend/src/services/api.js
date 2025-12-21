@@ -261,6 +261,16 @@ export const completeLesson = async (lessonId, score) => {
   return response.data
 }
 
+export const generateExerciseBatch = async (lessonId, count = 5, difficulty = 1, topic = null) => {
+  const response = await api.post('/exercises/generate-batch', {
+    lesson_id: lessonId,
+    count,
+    difficulty,
+    topic
+  })
+  return response.data
+}
+
 // ============== PROGRESS API ==============
 
 export const getProgress = async () => {

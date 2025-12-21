@@ -221,6 +221,13 @@ class ExerciseGenerate(BaseModel):
     topic: Optional[str] = None
 
 
+class ExerciseBatchGenerate(BaseModel):
+    lesson_id: Optional[int] = None
+    count: int = 5
+    difficulty: int = 1
+    topic: Optional[str] = None
+
+
 class ExerciseResponse(BaseModel):
     type: str
     question: str

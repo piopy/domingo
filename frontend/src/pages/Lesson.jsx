@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import ExerciseComponent from '../components/ExerciseComponent'
-import { getLesson, generateExercise, submitAnswer, completeLesson } from '../services/api'
+import { getLesson, generateExerciseBatch, submitAnswer, completeLesson } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 function Lesson() {
@@ -11,6 +11,7 @@ function Lesson() {
   const { fetchUser } = useAuth()
   
   const [lesson, setLesson] = useState(null)
+  const [exercises, setExercises] = useState([])  // Tutti gli esercizi caricati in batch
   const [currentExercise, setCurrentExercise] = useState(null)
   const [exerciseIndex, setExerciseIndex] = useState(0)
   const [totalExercises] = useState(5)
@@ -22,14 +23,6 @@ function Lesson() {
   const [lessonComplete, setLessonComplete] = useState(false)
   const [totalXP, setTotalXP] = useState(0)
 
-  const exerciseTypes = [
-    'translation',
-    'multiple_choice',
-    'fill_blank',
-    'translation_reverse',
-    'comprehension'
-  ]
-
   useEffect(() => {
     loadLesson()
   }, [lessonId])
@@ -38,7 +31,19 @@ function Lesson() {
     try {
       const data = await getLesson(lessonId)
       setLesson(data)
-      await loadNextExercise()
+      
+      // Carica tutti gli esercizi in batch
+      const allExercises = await generateExerciseBatch(
+        parseInt(lessonId), 
+        totalExercises, 
+        data.level || 1
+      )
+      setExercises(allExercises)
+      
+      // Imposta il primo esercizio
+      if (allExercises.length > 0) {
+        setCurrentExercise(allExercises[0])
+      }
     } catch (err) {
       setError('Errore nel caricamento della lezione')
     } finally {
@@ -46,25 +51,17 @@ function Lesson() {
     }
   }
 
-  const loadNextExercise = async () => {
-    if (exerciseIndex >= totalExercises) {
-      await finishLesson()
-      return
+  const loadNextExercise = () => {
+    const nextIndex = exerciseIndex + 1
+    if (nextIndex >= exercises.length) {
+      return false  // Non ci sono più esercizi
     }
-
-    setLoading(true)
+    
     setShowResult(false)
     setResult(null)
-
-    try {
-      const exerciseType = exerciseTypes[exerciseIndex % exerciseTypes.length]
-      const exercise = await generateExercise(exerciseType, parseInt(lessonId), lesson?.level || 1)
-      setCurrentExercise(exercise)
-    } catch (err) {
-      setError('Errore nella generazione dell\'esercizio')
-    } finally {
-      setLoading(false)
-    }
+    setCurrentExercise(exercises[nextIndex])
+    setExerciseIndex(nextIndex)
+    return true
   }
 
   const handleSubmitAnswer = async (userAnswer, correctAnswer) => {
@@ -96,11 +93,12 @@ function Lesson() {
   }
 
   const handleContinue = async () => {
-    setExerciseIndex(prev => prev + 1)
-    if (exerciseIndex + 1 >= totalExercises) {
+    // Proviamo a caricare il prossimo esercizio
+    const hasNext = loadNextExercise()
+    
+    if (!hasNext) {
+      // Non ci sono più esercizi, termina la lezione
       await finishLesson()
-    } else {
-      await loadNextExercise()
     }
   }
 

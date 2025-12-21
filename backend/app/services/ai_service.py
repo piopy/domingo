@@ -397,5 +397,129 @@ Rispondi con un JSON valido:
             raise Exception(f"Errore nella generazione della lezione: {str(e)}")
 
 
+    def generate_exercises_batch(
+        self,
+        native_language: str,
+        target_language: str,
+        difficulty: int = 1,
+        topic: Optional[str] = None,
+        count: int = 5,
+        exercise_types: Optional[List[str]] = None,
+    ) -> List[dict]:
+        """
+        Genera N esercizi unici in una sola chiamata AI.
+        Questo evita ripetizioni perché l'AI vede tutti gli esercizi nel contesto.
+        """
+
+        if exercise_types is None:
+            exercise_types = [
+                "translation",
+                "multiple_choice",
+                "fill_blank",
+                "translation_reverse",
+                "comprehension",
+            ]
+
+        difficulty_desc = {
+            1: "principiante (parole e frasi semplici)",
+            2: "intermedio (frasi più complesse)",
+            3: "avanzato (espressioni idiomatiche e grammatica avanzata)",
+        }
+
+        topic_instruction = f"Argomento: {topic}." if topic else ""
+
+        # Costruisci la lista dei tipi richiesti (potrebbe essere più lunga di exercise_types se count > len(exercise_types))
+        types_for_exercises = [exercise_types[i % len(exercise_types)] for i in range(count)]
+
+        exercises_instructions = []
+        for i, ex_type in enumerate(types_for_exercises, 1):
+            if ex_type == "translation":
+                exercises_instructions.append(
+                    f'{i}. TRADUZIONE: {{"type": "translation", "question": "Traduci: [frase in {native_language}]", "correct_answer": "[traduzione in {target_language}]", "hint": "[suggerimento]"}}'
+                )
+            elif ex_type == "translation_reverse":
+                exercises_instructions.append(
+                    f'{i}. TRADUZIONE INVERSA: {{"type": "translation_reverse", "question": "Traduci in {native_language}: [frase in {target_language}]", "correct_answer": "[traduzione in {native_language}]", "hint": "[suggerimento]"}}'
+                )
+            elif ex_type == "fill_blank":
+                exercises_instructions.append(
+                    f'{i}. COMPLETAMENTO: {{"type": "fill_blank", "question": "Completa: [frase con _____]", "correct_answer": "[parola mancante]", "hint": "[traduzione completa]"}}'
+                )
+            elif ex_type == "multiple_choice":
+                exercises_instructions.append(
+                    f'{i}. SCELTA MULTIPLA: {{"type": "multiple_choice", "question": "[domanda]", "options": ["[opzione1]", "[opzione2]", "[opzione3]", "[opzione4]"], "correct_answer": "[risposta corretta]", "hint": "[suggerimento]"}}'
+                )
+            elif ex_type == "comprehension":
+                exercises_instructions.append(
+                    f'{i}. COMPRENSIONE: {{"type": "comprehension", "context": "[testo breve in {target_language}]", "question": "[domanda in {native_language}]", "options": ["[A]", "[B]", "[C]", "[D]"], "correct_answer": "[risposta]", "hint": "[spiegazione]"}}'
+                )
+
+        exercises_list_text = "\n".join(exercises_instructions)
+
+        prompt = f"""Genera {count} esercizi UNICI per imparare {target_language} da {native_language}.
+Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
+{topic_instruction}
+
+REGOLA FONDAMENTALE: Ogni esercizio deve usare frasi, parole e concetti COMPLETAMENTE DIVERSI dagli altri. 
+NON ripetere MAI la stessa frase, la stessa parola chiave, o lo stesso concetto in esercizi diversi.
+Varia il vocabolario il più possibile.
+
+Genera esattamente questi {count} esercizi in ordine:
+{exercises_list_text}
+
+Rispondi SOLO con un JSON array valido contenente {count} oggetti, uno per esercizio:
+[
+  {{ ... esercizio 1 ... }},
+  {{ ... esercizio 2 ... }},
+  ...
+]"""
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=[
+                    {
+                        "role": "system",
+                        "content": "Sei un insegnante di lingue esperto. Genera esercizi educativi, interessanti e TUTTI DIVERSI tra loro. Non ripetere mai le stesse frasi o parole chiave. Rispondi SOLO con JSON valido.",
+                    },
+                    {"role": "user", "content": prompt},
+                ],
+                temperature=0.9,  # Un po' più alta per maggiore varietà
+            )
+
+            content = response.choices[0].message.content.strip()
+            # Rimuovi eventuali markdown code blocks
+            if content.startswith("```"):
+                content = content.split("```")[1]
+                if content.startswith("json"):
+                    content = content[4:]
+            content = content.strip()
+
+            exercises = json.loads(content)
+
+            # Valida che sia una lista
+            if not isinstance(exercises, list):
+                raise ValueError("La risposta non è un array JSON")
+
+            # Processa ogni esercizio (es. matching con pairs)
+            for ex in exercises:
+                if ex.get("type") == "matching" and "pairs" in ex:
+                    ex["options"] = ex["pairs"]
+
+            return exercises
+
+        except json.JSONDecodeError as e:
+            # Fallback: genera esercizi uno alla volta (metodo vecchio)
+            return self.generate_lesson_exercises(
+                native_language=native_language,
+                target_language=target_language,
+                category=topic or "",
+                difficulty=difficulty,
+                count=count,
+            )
+        except Exception as e:
+            raise Exception(f"Errore nella generazione batch: {str(e)}")
+
+
 # Singleton instance
 ai_service = AIService()

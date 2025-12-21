@@ -1,10 +1,10 @@
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
-from typing import Optional
+from typing import Optional, List
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import User, Lesson, UserProgress, ExerciseHistory
-from app.schemas import ExerciseGenerate, ExerciseResponse, ExerciseSubmit, ExerciseResult
+from app.schemas import ExerciseGenerate, ExerciseBatchGenerate, ExerciseResponse, ExerciseSubmit, ExerciseResult
 from app.services.ai_service import ai_service
 from datetime import date, datetime
 
@@ -51,6 +51,63 @@ def generate_exercise(
         # Per sentence_order, aggiungi words come options
         if exercise.get("words"):
             response["options"] = exercise.get("words")
+        
+        return response
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.post("/generate-batch", response_model=List[ExerciseResponse])
+def generate_exercise_batch(
+    data: ExerciseBatchGenerate,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Genera tutti gli esercizi per una lezione in una sola chiamata AI.
+    
+    Questo evita ripetizioni perché l'AI vede tutti gli esercizi nel contesto.
+    """
+    if not current_user.native_language or not current_user.target_language:
+        raise HTTPException(
+            status_code=400,
+            detail="Devi prima selezionare le tue lingue"
+        )
+    
+    topic = data.topic
+    difficulty = data.difficulty
+    
+    if data.lesson_id:
+        lesson = db.query(Lesson).filter(Lesson.id == data.lesson_id).first()
+        if lesson:
+            topic = lesson.category
+            difficulty = lesson.level
+    
+    try:
+        exercises = ai_service.generate_exercises_batch(
+            native_language=current_user.native_language,
+            target_language=current_user.target_language,
+            difficulty=difficulty,
+            topic=topic,
+            count=data.count
+        )
+        
+        # Formatta ogni esercizio per la risposta
+        response = []
+        for exercise in exercises:
+            ex_response = {
+                "type": exercise.get("type", "translation"),
+                "question": exercise.get("question", ""),
+                "options": exercise.get("options"),
+                "hint": exercise.get("hint"),
+                "context": exercise.get("context"),
+                "correct_answer": exercise.get("correct_answer", "")
+            }
+            
+            # Per sentence_order, aggiungi words come options
+            if exercise.get("words"):
+                ex_response["options"] = exercise.get("words")
+            
+            response.append(ex_response)
         
         return response
     except Exception as e:
