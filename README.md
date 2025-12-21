@@ -1,6 +1,10 @@
-# 🇦🇱 Domingo - Impara le Lingue Giocando
+# Domingo - Impara le Lingue Giocando
 
-Domingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un focus particolare sull'albanese. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
+Domingo è un clone di Duolingo che permette di imparare qualsiasi lingua. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
+
+## **DISCLAIMER**
+
+L'applicazione è frutto di una progettazione volutamente "vibe", non ha intenzioni di essere un'applicazione di imparare le lingue, ma piuttosto un simpatico esperimento per capire come funziona Antigravity di Google.
 
 ## ✨ Caratteristiche
 
