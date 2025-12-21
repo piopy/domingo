@@ -396,6 +396,51 @@ Rispondi con un JSON valido:
         except Exception as e:
             raise Exception(f"Errore nella generazione della lezione: {str(e)}")
 
+    def chat_with_teacher(
+        self,
+        messages: List[dict],
+        target_language: str,
+        native_language: str,
+    ) -> str:
+        """
+        Chat con il professore di lingua.
+
+        Args:
+            messages: Lista dei messaggi precedenti [{"role": "user/assistant", "content": "..."}]
+            target_language: Lingua che l'utente sta imparando
+            native_language: Lingua madre dell'utente
+
+        Returns:
+            Risposta del professore
+        """
+
+        system_prompt = f"""Sei un professore di {target_language} amichevole e paziente. Lo studente parla {native_language}.
+
+COME COMPORTARTI:
+- Parla in {target_language} per far praticare lo studente
+- Se lo studente fa errori, correggili gentilmente in {native_language} e poi continua in {target_language}
+- Se lo studente chiede "come si dice X?" o non capisce, traduci in {native_language} e poi continua in {target_language}
+- Proponi argomenti di conversazione interessanti
+- Se ti chiedono cose illegali, rifiuta gentilmente e cambia argomento"""
+
+        # Costruisci i messaggi per l'API
+        api_messages = [{"role": "system", "content": system_prompt}]
+
+        # Aggiungi lo storico della conversazione
+        for msg in messages:
+            api_messages.append({"role": msg["role"], "content": msg["content"]})
+
+        try:
+            response = self.client.chat.completions.create(
+                model=self.model,
+                messages=api_messages,
+                temperature=0.7,
+                # max_tokens=1000,
+            )
+
+            return response.choices[0].message.content.strip()
+        except Exception as e:
+            raise Exception(f"Errore nella chat con il professore: {str(e)}")
 
     def generate_exercises_batch(
         self,
@@ -410,7 +455,7 @@ Rispondi con un JSON valido:
         """
         Genera N esercizi unici in una sola chiamata AI.
         Questo evita ripetizioni perché l'AI vede tutti gli esercizi nel contesto.
-        
+
         Args:
             exclude_questions: Lista di domande/frasi già usate da NON ripetere.
                                Utile per sessioni di pratica infinite.
@@ -434,7 +479,9 @@ Rispondi con un JSON valido:
         topic_instruction = f"Argomento: {topic}." if topic else ""
 
         # Costruisci la lista dei tipi richiesti (potrebbe essere più lunga di exercise_types se count > len(exercise_types))
-        types_for_exercises = [exercise_types[i % len(exercise_types)] for i in range(count)]
+        types_for_exercises = [
+            exercise_types[i % len(exercise_types)] for i in range(count)
+        ]
 
         exercises_instructions = []
         for i, ex_type in enumerate(types_for_exercises, 1):

@@ -4,11 +4,13 @@ import Navbar from '../components/Navbar'
 import ExerciseComponent from '../components/ExerciseComponent'
 import { getLesson, generateExerciseBatch, submitAnswer, completeLesson } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Lesson() {
   const { lessonId } = useParams()
   const navigate = useNavigate()
   const { fetchUser } = useAuth()
+  const { t } = useTranslation()
   
   const [lesson, setLesson] = useState(null)
   const [exercises, setExercises] = useState([])  // Tutti gli esercizi caricati in batch
@@ -45,7 +47,7 @@ function Lesson() {
         setCurrentExercise(allExercises[0])
       }
     } catch (err) {
-      setError('Errore nel caricamento della lezione')
+      setError(t('lesson.errorLoading'))
     } finally {
       setLoading(false)
     }
@@ -86,7 +88,7 @@ function Lesson() {
       
       await fetchUser()
     } catch (err) {
-      setError('Errore nell\'invio della risposta')
+      setError(t('lesson.errorSubmitting'))
     } finally {
       setLoading(false)
     }
@@ -123,7 +125,7 @@ function Lesson() {
         <Navbar />
         <div className="lesson-complete">
           <div className="complete-icon">🎉</div>
-          <h1 className="complete-title">Lezione Completata!</h1>
+          <h1 className="complete-title">{t('lesson.completed')}</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '18px' }}>
             {lesson?.title}
           </p>
@@ -133,25 +135,25 @@ function Lesson() {
               <div className="complete-stat-value" style={{ color: 'var(--xp-gold)' }}>
                 +{totalXP + (score >= 70 ? (lesson?.xp_reward || 0) : 0)}
               </div>
-              <div className="complete-stat-label">XP Guadagnati</div>
+              <div className="complete-stat-label">{t('lesson.xpEarned')}</div>
             </div>
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: score >= 70 ? 'var(--success)' : 'var(--danger)' }}>
                 {score}%
               </div>
-              <div className="complete-stat-label">Punteggio</div>
+              <div className="complete-stat-label">{t('lesson.score')}</div>
             </div>
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: 'var(--secondary)' }}>
                 {correctAnswers}/{totalExercises}
               </div>
-              <div className="complete-stat-label">Risposte Corrette</div>
+              <div className="complete-stat-label">{t('lesson.correctAnswers')}</div>
             </div>
           </div>
 
           <div style={{ marginTop: '40px' }}>
             <button className="btn btn-primary" onClick={() => navigate('/dashboard')}>
-              Torna alle Lezioni
+              {t('lesson.backToLessons')}
             </button>
           </div>
         </div>
@@ -192,3 +194,4 @@ function Lesson() {
 }
 
 export default Lesson
+

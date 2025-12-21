@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { register as apiRegister, login as apiLogin, getMe } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Register() {
   const [email, setEmail] = useState('')
@@ -14,18 +15,19 @@ function Register() {
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
     setError('')
 
     if (password !== confirmPassword) {
-      setError('Le password non coincidono')
+      setError(t('register.passwordMismatch'))
       return
     }
 
     if (password.length < 6) {
-      setError('La password deve essere almeno 6 caratteri')
+      setError(t('register.passwordTooShort'))
       return
     }
 
@@ -38,7 +40,7 @@ function Register() {
       login(tokenData.access_token, userData)
       navigate('/select-language')
     } catch (err) {
-      setError(err.response?.data?.detail || 'Errore durante la registrazione')
+      setError(err.response?.data?.detail || t('register.error'))
     } finally {
       setLoading(false)
     }
@@ -48,53 +50,53 @@ function Register() {
     <div className="auth-container">
       <div className="auth-card card">
         <div className="auth-logo">
-          <h1>Domingo</h1>
-          <p>Inizia la tua avventura linguistica</p>
+          <h1>{t('register.title')}</h1>
+          <p>{t('register.subtitle')}</p>
         </div>
 
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Email</label>
+            <label>{t('register.email')}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="La tua email"
+              placeholder={t('register.emailPlaceholder')}
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Username</label>
+            <label>{t('register.username')}</label>
             <input
               type="text"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="Scegli un username"
+              placeholder={t('register.usernamePlaceholder')}
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label>{t('register.password')}</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="Crea una password"
+              placeholder={t('register.passwordPlaceholder')}
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Conferma Password</label>
+            <label>{t('register.confirmPassword')}</label>
             <input
               type="password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
-              placeholder="Ripeti la password"
+              placeholder={t('register.confirmPasswordPlaceholder')}
               required
             />
           </div>
@@ -102,23 +104,23 @@ function Register() {
           {/* Campo nascosto per codice admin */}
           {showAdminField && (
             <div className="form-group">
-              <label>🔐 Codice Admin</label>
+              <label>{t('register.adminCode')}</label>
               <input
                 type="password"
                 value={adminCode}
                 onChange={(e) => setAdminCode(e.target.value)}
-                placeholder="Inserisci il codice admin"
+                placeholder={t('register.adminCodePlaceholder')}
               />
             </div>
           )}
 
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? 'Registrazione...' : 'Registrati'}
+            {loading ? t('register.submitting') : t('register.submit')}
           </button>
         </form>
 
         <div className="auth-link">
-          Hai già un account? <Link to="/login">Accedi</Link>
+          {t('register.hasAccount')} <Link to="/login">{t('register.login')}</Link>
         </div>
         
         {/* Link discreto per mostrare campo admin */}
@@ -133,7 +135,7 @@ function Register() {
           }}
           onClick={() => setShowAdminField(!showAdminField)}
         >
-          {showAdminField ? 'Nascondi opzioni avanzate' : '🔧'}
+          {showAdminField ? t('register.hideAdvanced') : '🔧'}
         </div>
       </div>
     </div>

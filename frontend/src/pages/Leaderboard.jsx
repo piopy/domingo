@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
 import { getLeaderboard } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Leaderboard() {
   const [leaderboard, setLeaderboard] = useState([])
   const [loading, setLoading] = useState(true)
   const { user } = useAuth()
+  const { t } = useTranslation()
 
   useEffect(() => {
     loadLeaderboard()
@@ -42,8 +44,8 @@ function Leaderboard() {
       <Navbar />
       <div className="leaderboard container">
         <div className="dashboard-header">
-          <h1>🏆 Classifica</h1>
-          <p>I migliori studenti di Domingo</p>
+          <h1>{t('leaderboard.title')}</h1>
+          <p>{t('leaderboard.subtitle')}</p>
         </div>
 
         {loading ? (
@@ -71,10 +73,10 @@ function Leaderboard() {
                 <div className="leaderboard-info">
                   <div className="leaderboard-name">
                     {entry.username}
-                    {entry.username === user?.username && ' (Tu)'}
+                    {entry.username === user?.username && ` (${t('common.you')})`}
                   </div>
                   <div className="leaderboard-level">
-                    Livello {entry.level} • 🔥 {entry.current_streak} giorni
+                    {t('common.level')} {entry.level} • 🔥 {entry.current_streak} {t('common.days')}
                   </div>
                 </div>
                 <div className="leaderboard-xp">
@@ -85,7 +87,7 @@ function Leaderboard() {
 
             {leaderboard.length === 0 && (
               <div style={{ textAlign: 'center', padding: '40px', color: 'var(--text-secondary)' }}>
-                Nessun utente in classifica ancora. Inizia a studiare per essere il primo!
+                {t('leaderboard.noUsers')}
               </div>
             )}
           </div>
@@ -96,3 +98,4 @@ function Leaderboard() {
 }
 
 export default Leaderboard
+
