@@ -8,7 +8,7 @@ L'applicazione è frutto di una progettazione volutamente "vibe", non ha intenzi
 
 ## ✨ Caratteristiche
 
-- 🌍 **Supporto multi-lingua**: Scegli qualsiasi combinazione di lingua madre e lingua target
+- 🌍 **Supporto multi-lingua completo**: Interfaccia tradotta e supporto per qualsiasi combinazione di lingua madre e lingua target
 - 🤖 **Esercizi generati con AI**: Usa OpenAI/Gemini/Claude per creare esercizi unici
 - 📚 **Vari tipi di esercizi**:
   - Traduzione (bidirezionale)
@@ -17,6 +17,7 @@ L'applicazione è frutto di una progettazione volutamente "vibe", non ha intenzi
   - Abbinamento parole
   - Comprensione del testo
   - Riordino frasi
+- 💬 **Chat AI**: Conversazione libera con un professore di lingua virtuale che ti corregge
 - 🏆 **Sistema di gamification**: XP, livelli, streak giornalieri
 - 📊 **Tracciamento progressi**: Statistiche dettagliate e classifica
 - 🎨 **Design Duolingo-like**: Interfaccia colorata e divertente
@@ -179,6 +180,7 @@ babilonia-privato/
 │       ├── pages/          # Pagine dell'app
 │       ├── services/       # API client
 │       └── styles/         # CSS
+│   ├── i18n/           # Traduzioni interfaccia
 └── README.md
 ```
 
@@ -258,4 +260,4 @@ Questo progetto è a scopo educativo.
 
 ---
 
-**Buono studio con Domingo! 🇦🇱📚**
+**Buono studio con Domingo! 📚**
