@@ -11,6 +11,7 @@ import Profile from './pages/Profile'
 import Leaderboard from './pages/Leaderboard'
 import Theory from './pages/Theory'
 import TheoryLesson from './pages/TheoryLesson'
+import Chat from './pages/Chat'
 import Admin from './pages/Admin'
 
 function App() {
@@ -48,6 +49,11 @@ function App() {
           <Route path="/theory/:lessonId" element={
             <ProtectedRoute requireLanguage>
               <TheoryLesson />
+            </ProtectedRoute>
+          } />
+          <Route path="/chat" element={
+            <ProtectedRoute requireLanguage>
+              <Chat />
             </ProtectedRoute>
           } />
           <Route path="/profile" element={

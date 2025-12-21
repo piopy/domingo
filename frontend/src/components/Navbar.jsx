@@ -1,10 +1,12 @@
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Navbar() {
   const { user, logout } = useAuth()
   const location = useLocation()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const handleLogout = () => {
     logout()
@@ -29,7 +31,7 @@ function Navbar() {
               </div>
               <div className="stat-item level-stat">
                 <span className="stat-icon">👑</span>
-                <span className="stat-value">Liv. {user.level}</span>
+                <span className="stat-value">{t('navbar.lv')} {user.level}</span>
               </div>
             </div>
 
@@ -38,42 +40,48 @@ function Navbar() {
                 to="/dashboard" 
                 className={`nav-link ${location.pathname === '/dashboard' ? 'active' : ''}`}
               >
-                Impara
+                {t('navbar.learn')}
               </Link>
               <Link 
                 to="/theory" 
                 className={`nav-link ${location.pathname.startsWith('/theory') ? 'active' : ''}`}
               >
-                Teoria
+                {t('navbar.theory')}
               </Link>
               <Link 
                 to="/practice" 
                 className={`nav-link ${location.pathname === '/practice' ? 'active' : ''}`}
               >
-                Pratica
+                {t('navbar.practice')}
+              </Link>
+              <Link 
+                to="/chat" 
+                className={`nav-link ${location.pathname === '/chat' ? 'active' : ''}`}
+              >
+                {t('navbar.chat')}
               </Link>
               <Link 
                 to="/leaderboard" 
                 className={`nav-link ${location.pathname === '/leaderboard' ? 'active' : ''}`}
               >
-                Classifica
+                {t('navbar.leaderboard')}
               </Link>
               <Link 
                 to="/profile" 
                 className={`nav-link ${location.pathname === '/profile' ? 'active' : ''}`}
               >
-                Profilo
+                {t('navbar.profile')}
               </Link>
               {user.is_admin && (
                 <Link 
                   to="/admin" 
                   className={`nav-link admin-link ${location.pathname === '/admin' ? 'active' : ''}`}
                 >
-                  🔐 Admin
+                  {t('navbar.admin')}
                 </Link>
               )}
               <button onClick={handleLogout} className="nav-link" style={{ border: 'none', background: 'none', cursor: 'pointer' }}>
-                Esci
+                {t('navbar.logout')}
               </button>
             </div>
           </>

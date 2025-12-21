@@ -261,6 +261,26 @@ export const completeLesson = async (lessonId, score) => {
   return response.data
 }
 
+export const generateExerciseBatch = async (lessonId, count = 5, difficulty = 1, topic = null, exerciseType = null, excludeQuestions = null) => {
+  const payload = {
+    lesson_id: lessonId,
+    count,
+    difficulty,
+    topic
+  }
+  
+  if (exerciseType) {
+    payload.exercise_type = exerciseType
+  }
+  
+  if (excludeQuestions && excludeQuestions.length > 0) {
+    payload.exclude_questions = excludeQuestions
+  }
+  
+  const response = await api.post('/exercises/generate-batch', payload)
+  return response.data
+}
+
 // ============== PROGRESS API ==============
 
 export const getProgress = async () => {
@@ -307,6 +327,33 @@ export const generateTheoryLesson = async (topic, level = 1) => {
 
 export const generateAllTheoryLessons = async () => {
   const response = await api.post('/theory/generate-all')
+  return response.data
+}
+
+// ============== CHAT API ==============
+
+export const getConversations = async () => {
+  const response = await api.get('/chat/conversations')
+  return response.data
+}
+
+export const createConversation = async (title = null) => {
+  const response = await api.post('/chat/conversations', { title })
+  return response.data
+}
+
+export const deleteConversation = async (conversationId) => {
+  const response = await api.delete(`/chat/conversations/${conversationId}`)
+  return response.data
+}
+
+export const getMessages = async (conversationId) => {
+  const response = await api.get(`/chat/conversations/${conversationId}/messages`)
+  return response.data
+}
+
+export const sendMessage = async (conversationId, content) => {
+  const response = await api.post(`/chat/conversations/${conversationId}/messages`, { content })
   return response.data
 }
 

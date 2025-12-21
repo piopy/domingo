@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
-from app.routers import auth, lessons, exercises, progress, theory, configuration, admin
+from app.routers import auth, lessons, exercises, progress, theory, configuration, admin, chat
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
@@ -34,6 +34,7 @@ app.include_router(progress.router)
 app.include_router(theory.router)
 app.include_router(configuration.router)
 app.include_router(admin.router)
+app.include_router(chat.router)
 
 
 @app.get("/")

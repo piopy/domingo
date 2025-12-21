@@ -2,15 +2,18 @@ import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import ExerciseComponent from '../components/ExerciseComponent'
-import { getLesson, generateExercise, submitAnswer, completeLesson } from '../services/api'
+import { getLesson, generateExerciseBatch, submitAnswer, completeLesson } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Lesson() {
   const { lessonId } = useParams()
   const navigate = useNavigate()
   const { fetchUser } = useAuth()
+  const { t } = useTranslation()
   
   const [lesson, setLesson] = useState(null)
+  const [exercises, setExercises] = useState([])  // Tutti gli esercizi caricati in batch
   const [currentExercise, setCurrentExercise] = useState(null)
   const [exerciseIndex, setExerciseIndex] = useState(0)
   const [totalExercises] = useState(5)
@@ -22,14 +25,6 @@ function Lesson() {
   const [lessonComplete, setLessonComplete] = useState(false)
   const [totalXP, setTotalXP] = useState(0)
 
-  const exerciseTypes = [
-    'translation',
-    'multiple_choice',
-    'fill_blank',
-    'translation_reverse',
-    'comprehension'
-  ]
-
   useEffect(() => {
     loadLesson()
   }, [lessonId])
@@ -38,33 +33,37 @@ function Lesson() {
     try {
       const data = await getLesson(lessonId)
       setLesson(data)
-      await loadNextExercise()
+      
+      // Carica tutti gli esercizi in batch
+      const allExercises = await generateExerciseBatch(
+        parseInt(lessonId), 
+        totalExercises, 
+        data.level || 1
+      )
+      setExercises(allExercises)
+      
+      // Imposta il primo esercizio
+      if (allExercises.length > 0) {
+        setCurrentExercise(allExercises[0])
+      }
     } catch (err) {
-      setError('Errore nel caricamento della lezione')
+      setError(t('lesson.errorLoading'))
     } finally {
       setLoading(false)
     }
   }
 
-  const loadNextExercise = async () => {
-    if (exerciseIndex >= totalExercises) {
-      await finishLesson()
-      return
+  const loadNextExercise = () => {
+    const nextIndex = exerciseIndex + 1
+    if (nextIndex >= exercises.length) {
+      return false  // Non ci sono più esercizi
     }
-
-    setLoading(true)
+    
     setShowResult(false)
     setResult(null)
-
-    try {
-      const exerciseType = exerciseTypes[exerciseIndex % exerciseTypes.length]
-      const exercise = await generateExercise(exerciseType, parseInt(lessonId), lesson?.level || 1)
-      setCurrentExercise(exercise)
-    } catch (err) {
-      setError('Errore nella generazione dell\'esercizio')
-    } finally {
-      setLoading(false)
-    }
+    setCurrentExercise(exercises[nextIndex])
+    setExerciseIndex(nextIndex)
+    return true
   }
 
   const handleSubmitAnswer = async (userAnswer, correctAnswer) => {
@@ -89,18 +88,19 @@ function Lesson() {
       
       await fetchUser()
     } catch (err) {
-      setError('Errore nell\'invio della risposta')
+      setError(t('lesson.errorSubmitting'))
     } finally {
       setLoading(false)
     }
   }
 
   const handleContinue = async () => {
-    setExerciseIndex(prev => prev + 1)
-    if (exerciseIndex + 1 >= totalExercises) {
+    // Proviamo a caricare il prossimo esercizio
+    const hasNext = loadNextExercise()
+    
+    if (!hasNext) {
+      // Non ci sono più esercizi, termina la lezione
       await finishLesson()
-    } else {
-      await loadNextExercise()
     }
   }
 
@@ -125,7 +125,7 @@ function Lesson() {
         <Navbar />
         <div className="lesson-complete">
           <div className="complete-icon">🎉</div>
-          <h1 className="complete-title">Lezione Completata!</h1>
+          <h1 className="complete-title">{t('lesson.completed')}</h1>
           <p style={{ color: 'var(--text-secondary)', fontSize: '18px' }}>
             {lesson?.title}
           </p>
@@ -135,25 +135,25 @@ function Lesson() {
               <div className="complete-stat-value" style={{ color: 'var(--xp-gold)' }}>
                 +{totalXP + (score >= 70 ? (lesson?.xp_reward || 0) : 0)}
               </div>
-              <div className="complete-stat-label">XP Guadagnati</div>
+              <div className="complete-stat-label">{t('lesson.xpEarned')}</div>
             </div>
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: score >= 70 ? 'var(--success)' : 'var(--danger)' }}>
                 {score}%
               </div>
-              <div className="complete-stat-label">Punteggio</div>
+              <div className="complete-stat-label">{t('lesson.score')}</div>
             </div>
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: 'var(--secondary)' }}>
                 {correctAnswers}/{totalExercises}
               </div>
-              <div className="complete-stat-label">Risposte Corrette</div>
+              <div className="complete-stat-label">{t('lesson.correctAnswers')}</div>
             </div>
           </div>
 
           <div style={{ marginTop: '40px' }}>
             <button className="btn btn-primary" onClick={() => navigate('/dashboard')}>
-              Torna alle Lezioni
+              {t('lesson.backToLessons')}
             </button>
           </div>
         </div>
@@ -194,3 +194,4 @@ function Lesson() {
 }
 
 export default Lesson
+

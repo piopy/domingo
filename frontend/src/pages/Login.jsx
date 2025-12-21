@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login as apiLogin, getMe } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Login() {
   const [email, setEmail] = useState('')
@@ -10,6 +11,7 @@ function Login() {
   const [loading, setLoading] = useState(false)
   const { login } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   const handleSubmit = async (e) => {
     e.preventDefault()
@@ -29,7 +31,7 @@ function Login() {
         navigate('/dashboard')
       }
     } catch (err) {
-      setError(err.response?.data?.detail || 'Errore durante il login')
+      setError(err.response?.data?.detail || t('login.error'))
     } finally {
       setLoading(false)
     }
@@ -39,42 +41,42 @@ function Login() {
     <div className="auth-container">
       <div className="auth-card card">
         <div className="auth-logo">
-          <h1>Domingo</h1>
-          <p>Impara le lingue giocando</p>
+          <h1>{t('login.title')}</h1>
+          <p>{t('login.subtitle')}</p>
         </div>
 
         {error && <div className="error-message">{error}</div>}
 
         <form onSubmit={handleSubmit}>
           <div className="form-group">
-            <label>Email</label>
+            <label>{t('login.email')}</label>
             <input
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="La tua email"
+              placeholder={t('login.emailPlaceholder')}
               required
             />
           </div>
 
           <div className="form-group">
-            <label>Password</label>
+            <label>{t('login.password')}</label>
             <input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="La tua password"
+              placeholder={t('login.passwordPlaceholder')}
               required
             />
           </div>
 
           <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
-            {loading ? 'Accesso...' : 'Accedi'}
+            {loading ? t('login.submitting') : t('login.submit')}
           </button>
         </form>
 
         <div className="auth-link">
-          Non hai un account? <Link to="/register">Registrati</Link>
+          {t('login.noAccount')} <Link to="/register">{t('login.register')}</Link>
         </div>
       </div>
     </div>

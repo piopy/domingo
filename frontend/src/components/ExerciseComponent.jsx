@@ -1,17 +1,26 @@
 import { useState, useEffect } from 'react'
+import { useTranslation } from '../i18n'
 
 function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue, loading }) {
   const [userAnswer, setUserAnswer] = useState('')
   const [selectedOption, setSelectedOption] = useState(null)
   const [matchingState, setMatchingState] = useState({ left: null, right: null, matched: [] })
+  const [shuffledRightItems, setShuffledRightItems] = useState([])
   const [sentenceWords, setSentenceWords] = useState([])
   const [availableWords, setAvailableWords] = useState([])
+  const { t } = useTranslation()
 
   useEffect(() => {
     // Reset state when exercise changes
     setUserAnswer('')
     setSelectedOption(null)
     setMatchingState({ left: null, right: null, matched: [] })
+    
+    // Initialize matching exercise with shuffled right items
+    if (exercise.type === 'matching' && exercise.options) {
+      const rightItems = exercise.options.map(p => p.right)
+      setShuffledRightItems([...rightItems].sort(() => Math.random() - 0.5))
+    }
     
     // Initialize word order exercise
     if (exercise.type === 'sentence_order' && exercise.options) {
@@ -109,12 +118,12 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
               className="exercise-input"
               value={userAnswer}
               onChange={(e) => setUserAnswer(e.target.value)}
-              placeholder="Scrivi la tua risposta..."
+              placeholder={t('exercise.placeholder')}
               disabled={loading || showResult}
               onKeyPress={(e) => e.key === 'Enter' && !showResult && handleSubmit()}
             />
             {exercise.hint && (
-              <p className="exercise-hint">💡 Suggerimento: {exercise.hint}</p>
+              <p className="exercise-hint">{t('exercise.hint')}: {exercise.hint}</p>
             )}
           </>
         )
@@ -152,7 +161,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 
       case 'matching':
         const leftItems = exercise.options?.map(p => p.left) || []
-        const rightItems = exercise.options?.map(p => p.right) || []
+        const rightItems = shuffledRightItems.length > 0 ? shuffledRightItems : (exercise.options?.map(p => p.right) || [])
         
         return (
           <div className="matching-container">
@@ -193,7 +202,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
             <div className="sentence-area">
               {sentenceWords.length === 0 ? (
                 <span style={{ color: 'var(--text-secondary)' }}>
-                  Clicca le parole per formare la frase...
+                  {t('exercise.clickWords')}
                 </span>
               ) : (
                 sentenceWords.map((word, index) => (
@@ -231,7 +240,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
             className="exercise-input"
             value={userAnswer}
             onChange={(e) => setUserAnswer(e.target.value)}
-            placeholder="Scrivi la tua risposta..."
+            placeholder={t('exercise.placeholder')}
             disabled={loading || showResult}
           />
         )
@@ -259,16 +268,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
   }
 
   const getExerciseTypeLabel = () => {
-    const labels = {
-      'translation': '📝 Traduzione',
-      'translation_reverse': '🔄 Traduzione Inversa',
-      'fill_blank': '✏️ Completa la Frase',
-      'multiple_choice': '🔘 Scelta Multipla',
-      'matching': '🔗 Abbinamento',
-      'comprehension': '📖 Comprensione del Testo',
-      'sentence_order': '🔀 Riordina la Frase'
-    }
-    return labels[exercise.type] || exercise.type
+    return t(`exerciseTypes.${exercise.type}`) || exercise.type
   }
 
   return (
@@ -281,7 +281,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
       {showResult && result && (
         <div className={`exercise-result ${result.is_correct ? 'correct' : 'incorrect'}`}>
           <div className={`result-title ${result.is_correct ? 'correct' : 'incorrect'}`}>
-            {result.is_correct ? '🎉 Corretto!' : '😔 Non corretto'}
+            {result.is_correct ? t('exercise.correct') : t('exercise.incorrect')}
           </div>
           <p className="result-explanation">{result.explanation}</p>
           {result.is_correct && result.xp_earned > 0 && (
@@ -297,7 +297,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
             onClick={handleSubmit}
             disabled={!canSubmit()}
           >
-            {loading ? 'Verificando...' : 'Verifica'}
+            {loading ? t('exercise.verifying') : t('exercise.verify')}
           </button>
         ) : (
           <button
@@ -305,7 +305,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
             onClick={onContinue}
             disabled={loading}
           >
-            Continua
+            {t('common.continue')}
           </button>
         )}
       </div>
@@ -314,3 +314,4 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 }
 
 export default ExerciseComponent
+

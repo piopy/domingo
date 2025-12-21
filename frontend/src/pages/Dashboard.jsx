@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
 import { getLessons, generateLessons, getMissingCategories, generateLessonsForCategory } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function Dashboard() {
   const [lessons, setLessons] = useState([])
@@ -12,6 +13,7 @@ function Dashboard() {
   const [error, setError] = useState('')
   const { user, fetchUser } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   useEffect(() => {
     loadLessons()
@@ -33,7 +35,7 @@ function Dashboard() {
       const missingData = await getMissingCategories()
       setMissingCategories(missingData.missing_categories || [])
     } catch (err) {
-      setError(err.response?.data?.detail || 'Errore nel caricamento delle lezioni')
+      setError(err.response?.data?.detail || t('dashboard.errorLoading'))
     } finally {
       setLoading(false)
     }
@@ -49,7 +51,7 @@ function Dashboard() {
       const missingData = await getMissingCategories()
       setMissingCategories(missingData.missing_categories || [])
     } catch (err) {
-      setError(err.response?.data?.detail || 'Errore nella generazione delle lezioni')
+      setError(err.response?.data?.detail || t('dashboard.errorGenerating'))
     } finally {
       setGeneratingCategory(null)
     }
@@ -83,9 +85,9 @@ function Dashboard() {
       <Navbar />
       <div className="dashboard container">
         <div className="dashboard-header">
-          <h1>Ciao, {user?.username}! 👋</h1>
+          <h1>{t('dashboard.hello', { username: user?.username })}</h1>
           <p>
-            Stai imparando <strong>{user?.target_language}</strong> da <strong>{user?.native_language}</strong>
+            {t('dashboard.learning')} <strong>{user?.target_language}</strong> {t('dashboard.from')} <strong>{user?.native_language}</strong>
           </p>
         </div>
 
@@ -100,7 +102,7 @@ function Dashboard() {
             {Object.entries(groupedLessons).map(([category, categoryLessons]) => (
               <div key={category} style={{ marginBottom: '40px' }}>
                 <h2 style={{ marginBottom: '20px', color: 'var(--text-secondary)' }}>
-                  {category}
+                  {t(`categories.${category}`) !== `categories.${category}` ? t(`categories.${category}`) : category}
                 </h2>
                 <div className="lessons-grid">
                   {categoryLessons.map(lesson => (
@@ -113,7 +115,7 @@ function Dashboard() {
                         className="lesson-level"
                         style={{ background: getLevelColor(lesson.level) }}
                       >
-                        Livello {lesson.level}
+                        {t('dashboard.level')} {lesson.level}
                       </span>
                       <h3 className="lesson-title">{lesson.title}</h3>
                       <p className="lesson-category">{lesson.description}</p>
@@ -121,7 +123,7 @@ function Dashboard() {
                         ⚡ {lesson.xp_reward} XP
                         {lesson.user_score && (
                           <span style={{ marginLeft: '16px', color: 'var(--text-secondary)' }}>
-                            Punteggio: {lesson.user_score}%
+                            {t('dashboard.score')}: {lesson.user_score}%
                           </span>
                         )}
                       </div>
@@ -135,10 +137,10 @@ function Dashboard() {
             {missingCategories.length > 0 && (
               <div style={{ marginTop: '40px', marginBottom: '40px' }}>
                 <h2 style={{ marginBottom: '10px', color: 'var(--text-secondary)' }}>
-                  🆕 Nuove Categorie Disponibili
+                  {t('dashboard.newCategories')}
                 </h2>
                 <p style={{ marginBottom: '20px', color: 'var(--text-tertiary)', fontSize: '14px' }}>
-                  Clicca su una categoria per generare le lezioni
+                  {t('dashboard.clickToGenerate')}
                 </p>
                 <div className="lessons-grid">
                   {missingCategories.map(category => (
@@ -156,8 +158,8 @@ function Dashboard() {
                       {generatingCategory === category ? (
                         <>
                           <div className="loading-spinner" style={{ margin: '0 auto 16px' }}></div>
-                          <h3 className="lesson-title">Generazione in corso...</h3>
-                          <p className="lesson-category">Stiamo creando le lezioni per {category}</p>
+                          <h3 className="lesson-title">{t('dashboard.generating')}</h3>
+                          <p className="lesson-category">{t('dashboard.creatingLessons', { category: t(`categories.${category}`) !== `categories.${category}` ? t(`categories.${category}`) : category })}</p>
                         </>
                       ) : (
                         <>
@@ -165,12 +167,14 @@ function Dashboard() {
                             className="lesson-level"
                             style={{ background: 'var(--primary)' }}
                           >
-                            + Aggiungi
+                            {t('dashboard.add')}
                           </span>
-                          <h3 className="lesson-title">{category}</h3>
-                          <p className="lesson-category">Clicca per sbloccare questa categoria</p>
+                          <h3 className="lesson-title">
+                            {t(`categories.${category}`) !== `categories.${category}` ? t(`categories.${category}`) : category}
+                          </h3>
+                          <p className="lesson-category">{t('dashboard.clickToUnlock')}</p>
                           <div className="lesson-xp">
-                            ⚡ 3 livelli disponibili
+                            ⚡ {t('dashboard.levelsAvailable')}
                           </div>
                         </>
                       )}
@@ -187,3 +191,4 @@ function Dashboard() {
 }
 
 export default Dashboard
+

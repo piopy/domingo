@@ -106,6 +106,38 @@ class TheoryProgress(Base):
     completed_at = Column(DateTime, nullable=True)
 
 
+# ============== CHAT CON PROFESSORE AI ==============
+
+class ChatConversation(Base):
+    """Conversazione con il professore AI"""
+    __tablename__ = "chat_conversations"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    target_language = Column(String(50), nullable=False)
+    native_language = Column(String(50), nullable=False)
+    title = Column(String(200), nullable=True)  # Titolo opzionale per identificare la chat
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    
+    # Relationships
+    messages = relationship("ChatMessage", back_populates="conversation", cascade="all, delete-orphan")
+
+
+class ChatMessage(Base):
+    """Singolo messaggio in una conversazione"""
+    __tablename__ = "chat_messages"
+    
+    id = Column(Integer, primary_key=True, index=True)
+    conversation_id = Column(Integer, ForeignKey("chat_conversations.id"), nullable=False)
+    role = Column(String(20), nullable=False)  # 'user' o 'assistant'
+    content = Column(Text, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    
+    # Relationships
+    conversation = relationship("ChatConversation", back_populates="messages")
+
+
 # ============== TABELLE DI CONFIGURAZIONE DINAMICA ==============
 
 class Language(Base):

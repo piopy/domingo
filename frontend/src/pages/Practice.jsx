@@ -1,18 +1,25 @@
 import { useState, useEffect } from 'react'
 import Navbar from '../components/Navbar'
 import ExerciseComponent from '../components/ExerciseComponent'
-import { getExerciseTypes, generateExercise, submitAnswer } from '../services/api'
+import { getExerciseTypes, generateExerciseBatch, submitAnswer } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
+
+const BATCH_SIZE = 5  // Quanti esercizi generare per batch
 
 function Practice() {
   const [exerciseTypes, setExerciseTypes] = useState([])
   const [selectedType, setSelectedType] = useState(null)
+  const [exercises, setExercises] = useState([])  // Buffer di esercizi
+  const [exerciseIndex, setExerciseIndex] = useState(0)  // Indice nel buffer
+  const [usedQuestions, setUsedQuestions] = useState([])  // Domande già usate (per esclusioni)
   const [currentExercise, setCurrentExercise] = useState(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [showResult, setShowResult] = useState(false)
   const [result, setResult] = useState(null)
   const { fetchUser } = useAuth()
+  const { t } = useTranslation()
 
   const exerciseIcons = {
     'translation': '📝',
@@ -33,10 +40,23 @@ function Practice() {
       const data = await getExerciseTypes()
       setExerciseTypes(data)
     } catch (err) {
-      setError('Errore nel caricamento')
+      setError(t('practice.errorLoading'))
     } finally {
       setLoading(false)
     }
+  }
+
+  // Carica un batch di esercizi
+  const loadExerciseBatch = async (typeId, excludeQuestions = []) => {
+    const batch = await generateExerciseBatch(
+      null,  // no lesson_id
+      BATCH_SIZE,
+      1,  // difficulty
+      null,  // topic
+      typeId,  // exercise_type specifico
+      excludeQuestions
+    )
+    return batch
   }
 
   const handleTypeSelect = async (typeId) => {
@@ -45,12 +65,20 @@ function Practice() {
     setShowResult(false)
     setResult(null)
     setError('')
+    setUsedQuestions([])  // Reset domande usate
+    setExerciseIndex(0)
 
     try {
-      const exercise = await generateExercise(typeId, null, 1)
-      setCurrentExercise(exercise)
+      const batch = await loadExerciseBatch(typeId, [])
+      setExercises(batch)
+      
+      if (batch.length > 0) {
+        setCurrentExercise(batch[0])
+        // Aggiungi la domanda alle usate
+        setUsedQuestions([batch[0].question])
+      }
     } catch (err) {
-      setError('Errore nella generazione dell\'esercizio')
+      setError(t('practice.errorGenerating'))
     } finally {
       setLoading(false)
     }
@@ -72,19 +100,52 @@ function Practice() {
       setShowResult(true)
       await fetchUser()
     } catch (err) {
-      setError('Errore nell\'invio della risposta')
+      setError(t('practice.errorSubmitting'))
     } finally {
       setLoading(false)
     }
   }
 
   const handleContinue = async () => {
-    await handleTypeSelect(selectedType)
+    const nextIndex = exerciseIndex + 1
+    
+    // Controlla se abbiamo ancora esercizi nel buffer
+    if (nextIndex < exercises.length) {
+      // Usa il prossimo esercizio dal buffer
+      setExerciseIndex(nextIndex)
+      setCurrentExercise(exercises[nextIndex])
+      setUsedQuestions(prev => [...prev, exercises[nextIndex].question])
+      setShowResult(false)
+      setResult(null)
+    } else {
+      // Buffer esaurito, carica un nuovo batch
+      setLoading(true)
+      setShowResult(false)
+      setResult(null)
+      
+      try {
+        const batch = await loadExerciseBatch(selectedType, usedQuestions)
+        
+        if (batch.length > 0) {
+          setExercises(batch)
+          setExerciseIndex(0)
+          setCurrentExercise(batch[0])
+          setUsedQuestions(prev => [...prev, batch[0].question])
+        }
+      } catch (err) {
+        setError(t('practice.errorLoadingNext'))
+      } finally {
+        setLoading(false)
+      }
+    }
   }
 
   const handleBack = () => {
     setSelectedType(null)
     setCurrentExercise(null)
+    setExercises([])
+    setExerciseIndex(0)
+    setUsedQuestions([])
     setShowResult(false)
     setResult(null)
   }
@@ -96,8 +157,8 @@ function Practice() {
         {!selectedType ? (
           <>
             <div className="dashboard-header">
-              <h1>🏋️ Pratica Libera</h1>
-              <p>Scegli un tipo di esercizio per allenarti</p>
+              <h1>{t('practice.title')}</h1>
+              <p>{t('practice.subtitle')}</p>
             </div>
 
             {error && <div className="error-message">{error}</div>}
@@ -131,7 +192,7 @@ function Practice() {
               onClick={handleBack}
               style={{ marginBottom: '24px' }}
             >
-              ← Torna alla selezione
+              {t('practice.backToSelection')}
             </button>
 
             {error && <div className="error-message">{error}</div>}
@@ -158,3 +219,4 @@ function Practice() {
 }
 
 export default Practice
+

@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { getLanguages, updateLanguages, generateLessons } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n'
 
 function LanguageSelect() {
   const [languages, setLanguages] = useState([])
@@ -12,6 +13,7 @@ function LanguageSelect() {
   const [error, setError] = useState('')
   const { updateUser } = useAuth()
   const navigate = useNavigate()
+  const { t } = useTranslation()
 
   useEffect(() => {
     loadLanguages()
@@ -22,7 +24,7 @@ function LanguageSelect() {
       const data = await getLanguages()
       setLanguages(data)
     } catch (err) {
-      setError('Errore nel caricamento delle lingue')
+      setError(t('languageSelect.errorLoading'))
     }
   }
 
@@ -33,7 +35,7 @@ function LanguageSelect() {
 
   const handleTargetSelect = async (code) => {
     if (code === nativeLanguage) {
-      setError('Seleziona una lingua diversa da quella madre')
+      setError(t('languageSelect.errorDifferent'))
       return
     }
     
@@ -50,7 +52,7 @@ function LanguageSelect() {
       
       navigate('/dashboard')
     } catch (err) {
-      setError(err.response?.data?.detail || 'Errore nel salvataggio')
+      setError(err.response?.data?.detail || t('languageSelect.errorSaving'))
       setLoading(false)
     }
   }
@@ -64,11 +66,11 @@ function LanguageSelect() {
     <div className="language-select">
       <div className="language-card card">
         <div className="language-header">
-          <h1>🌍 {step === 1 ? 'Qual è la tua lingua?' : 'Quale vuoi imparare?'}</h1>
+          <h1>🌍 {step === 1 ? t('languageSelect.whatIsYourLanguage') : t('languageSelect.whatToLearn')}</h1>
           <p>
             {step === 1 
-              ? 'Seleziona la tua lingua madre' 
-              : `Ottimo! Parli ${getLanguageName(nativeLanguage)}. Quale lingua vuoi imparare?`}
+              ? t('languageSelect.selectNative') 
+              : t('languageSelect.youSpeak', { language: getLanguageName(nativeLanguage) })}
           </p>
         </div>
 
@@ -80,7 +82,7 @@ function LanguageSelect() {
             onClick={() => setStep(1)}
             style={{ marginBottom: '20px' }}
           >
-            ← Cambia lingua madre
+            {t('languageSelect.changeNative')}
           </button>
         )}
 
@@ -115,3 +117,4 @@ function LanguageSelect() {
 }
 
 export default LanguageSelect
+

@@ -1,5 +1,5 @@
 from pydantic import BaseModel, EmailStr
-from typing import Optional, List
+from typing import Optional, List, Union, Dict, Any
 from datetime import datetime, date
 
 
@@ -42,7 +42,7 @@ class UserResponse(UserBase):
     last_activity_date: Optional[date] = None
     is_admin: bool = False
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -84,7 +84,7 @@ class AdminUserResponse(BaseModel):
     last_activity_date: Optional[date]
     is_admin: bool
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
 
@@ -117,7 +117,7 @@ class LanguageResponse(BaseModel):
     native_name: str
     is_active: bool
     created_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -147,7 +147,7 @@ class LessonCategoryResponse(BaseModel):
     order: int
     is_active: bool
     created_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -177,7 +177,7 @@ class TheoryTopicResponse(BaseModel):
     order: int
     is_active: bool
     created_at: Optional[datetime] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -199,7 +199,7 @@ class LessonResponse(LessonBase):
     created_at: datetime
     is_completed: Optional[bool] = False
     user_score: Optional[int] = None
-    
+
     class Config:
         from_attributes = True
 
@@ -221,10 +221,19 @@ class ExerciseGenerate(BaseModel):
     topic: Optional[str] = None
 
 
+class ExerciseBatchGenerate(BaseModel):
+    lesson_id: Optional[int] = None
+    count: int = 5
+    difficulty: int = 1
+    topic: Optional[str] = None
+    exercise_type: Optional[str] = None  # Per pratica con tipo specifico
+    exclude_questions: Optional[List[str]] = None  # Domande già usate da evitare
+
+
 class ExerciseResponse(BaseModel):
     type: str
     question: str
-    options: Optional[List[str]] = None
+    options: Optional[List[Union[str, Dict[str, Any]]]] = None
     hint: Optional[str] = None
     context: Optional[str] = None  # Testo per comprensione
     correct_answer: Optional[str] = None  # Risposta corretta

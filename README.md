@@ -1,6 +1,10 @@
-# 🇦🇱 Domingo - Impara le Lingue Giocando
+# Domingo - Impara le Lingue Giocando
 
-Domingo è un clone di Duolingo che permette di imparare qualsiasi lingua, con un focus particolare sull'albanese. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
+Domingo è un clone di Duolingo che permette di imparare qualsiasi lingua. L'app utilizza l'intelligenza artificiale per generare esercizi personalizzati e valutare le risposte.
+
+## **DISCLAIMER**
+
+L'applicazione è frutto di una progettazione volutamente "vibe", non ha intenzioni di essere un'applicazione di imparare le lingue, ma piuttosto un simpatico esperimento per capire come funziona Antigravity di Google.
 
 ## ✨ Caratteristiche
 
@@ -42,32 +46,30 @@ cd babilonia-privato
 
 ### 2. Configura le variabili d'ambiente
 
-Crea il file `.env` nella root del progetto:
+Modifica il file `.env` nella root del progetto:
 
 ```env
-# Database
-MYSQL_ROOT_PASSWORD=root
-MYSQL_DATABASE=Domingo
-DATABASE_URL=mysql+pymysql://root:root@db:3306/Domingo
+ENV_MODE=local # develop # deploy
 
-# JWT (cambia questa chiave in produzione!)
-SECRET_KEY=una-chiave-segreta-molto-lunga-e-casuale
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=1440
+DB_NAME=domingo
+DB_USER=root
+DB_PASSWORD=password
 
-# OpenAI/Gemini API
-OPENAI_API_KEY=la-tua-api-key
-OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-OPENAI_MODEL=gemini-1.5-flash
+
+DB_PORT=3306
+BACKEND_PORT=8000
+FRONTEND_PORT=3000
 ```
 
 #### Configurazione per diversi provider AI:
+
+Nella cartella envs, crea o modifica il file `backend.local.env` (o `backend.develop.env` a seconda della modalità) con le seguenti variabili:
 
 **Per Gemini (default):**
 ```env
 OPENAI_API_KEY=la-tua-gemini-api-key
 OPENAI_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/
-OPENAI_MODEL=gemini-1.5-flash
+OPENAI_MODEL=gemini-2.5-flash
 ```
 
 **Per OpenAI:**
