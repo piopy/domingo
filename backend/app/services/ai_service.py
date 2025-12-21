@@ -405,10 +405,15 @@ Rispondi con un JSON valido:
         topic: Optional[str] = None,
         count: int = 5,
         exercise_types: Optional[List[str]] = None,
+        exclude_questions: Optional[List[str]] = None,
     ) -> List[dict]:
         """
         Genera N esercizi unici in una sola chiamata AI.
         Questo evita ripetizioni perché l'AI vede tutti gli esercizi nel contesto.
+        
+        Args:
+            exclude_questions: Lista di domande/frasi già usate da NON ripetere.
+                               Utile per sessioni di pratica infinite.
         """
 
         if exercise_types is None:
@@ -453,8 +458,26 @@ Rispondi con un JSON valido:
                 exercises_instructions.append(
                     f'{i}. COMPRENSIONE: {{"type": "comprehension", "context": "[testo breve in {target_language}]", "question": "[domanda in {native_language}]", "options": ["[A]", "[B]", "[C]", "[D]"], "correct_answer": "[risposta]", "hint": "[spiegazione]"}}'
                 )
+            elif ex_type == "matching":
+                exercises_instructions.append(
+                    f'{i}. ABBINAMENTO: {{"type": "matching", "question": "Abbina le parole in {native_language} con la traduzione in {target_language}", "pairs": [{{"left": "[parola1 in {native_language}]", "right": "[traduzione1 in {target_language}]"}}, {{"left": "[parola2]", "right": "[traduzione2]"}}, {{"left": "[parola3]", "right": "[traduzione3]"}}, {{"left": "[parola4]", "right": "[traduzione4]"}}], "correct_answer": "matching_pairs", "hint": "[suggerimento]"}}'
+                )
+            elif ex_type == "sentence_order":
+                exercises_instructions.append(
+                    f'{i}. RIORDINA FRASE: {{"type": "sentence_order", "question": "Riordina le parole per formare una frase corretta in {target_language}", "words": ["[parola1]", "[parola2]", "[parola3]", "[parola4]", "[parola5]"], "correct_answer": "[frase corretta con parole in ordine giusto]", "hint": "[traduzione della frase in {native_language}]"}}'
+                )
 
         exercises_list_text = "\n".join(exercises_instructions)
+
+        # Costruisci istruzione per escludere domande già usate
+        exclude_instruction = ""
+        if exclude_questions and len(exclude_questions) > 0:
+            # Limita a ultime 20 per non appesantire troppo il prompt
+            recent_questions = exclude_questions[-20:]
+            exclude_list = "\n".join(f"- {q}" for q in recent_questions)
+            exclude_instruction = f"""\n\nATTENZIONE: Le seguenti frasi sono già state usate. NON usarle di nuovo:
+{exclude_list}
+"""
 
         prompt = f"""Genera {count} esercizi UNICI per imparare {target_language} da {native_language}.
 Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
@@ -462,7 +485,7 @@ Livello: {difficulty_desc.get(difficulty, difficulty_desc[1])}
 
 REGOLA FONDAMENTALE: Ogni esercizio deve usare frasi, parole e concetti COMPLETAMENTE DIVERSI dagli altri. 
 NON ripetere MAI la stessa frase, la stessa parola chiave, o lo stesso concetto in esercizi diversi.
-Varia il vocabolario il più possibile.
+Varia il vocabolario il più possibile.{exclude_instruction}
 
 Genera esattamente questi {count} esercizi in ordine:
 {exercises_list_text}

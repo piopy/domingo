@@ -261,13 +261,23 @@ export const completeLesson = async (lessonId, score) => {
   return response.data
 }
 
-export const generateExerciseBatch = async (lessonId, count = 5, difficulty = 1, topic = null) => {
-  const response = await api.post('/exercises/generate-batch', {
+export const generateExerciseBatch = async (lessonId, count = 5, difficulty = 1, topic = null, exerciseType = null, excludeQuestions = null) => {
+  const payload = {
     lesson_id: lessonId,
     count,
     difficulty,
     topic
-  })
+  }
+  
+  if (exerciseType) {
+    payload.exercise_type = exerciseType
+  }
+  
+  if (excludeQuestions && excludeQuestions.length > 0) {
+    payload.exclude_questions = excludeQuestions
+  }
+  
+  const response = await api.post('/exercises/generate-batch', payload)
   return response.data
 }
 

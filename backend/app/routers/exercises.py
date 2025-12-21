@@ -63,9 +63,11 @@ def generate_exercise_batch(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
-    """Genera tutti gli esercizi per una lezione in una sola chiamata AI.
+    """Genera esercizi in batch.
     
-    Questo evita ripetizioni perché l'AI vede tutti gli esercizi nel contesto.
+    Supporta:
+    - Lezioni: passa lesson_id per usare categoria/livello della lezione
+    - Pratica: passa exercise_type per un tipo specifico + exclude_questions per evitare ripetizioni
     """
     if not current_user.native_language or not current_user.target_language:
         raise HTTPException(
@@ -75,6 +77,7 @@ def generate_exercise_batch(
     
     topic = data.topic
     difficulty = data.difficulty
+    exercise_types = None
     
     if data.lesson_id:
         lesson = db.query(Lesson).filter(Lesson.id == data.lesson_id).first()
@@ -82,13 +85,19 @@ def generate_exercise_batch(
             topic = lesson.category
             difficulty = lesson.level
     
+    # Se è specificato un tipo singolo, usa solo quello (per pratica)
+    if data.exercise_type:
+        exercise_types = [data.exercise_type]
+    
     try:
         exercises = ai_service.generate_exercises_batch(
             native_language=current_user.native_language,
             target_language=current_user.target_language,
             difficulty=difficulty,
             topic=topic,
-            count=data.count
+            count=data.count,
+            exercise_types=exercise_types,
+            exclude_questions=data.exclude_questions
         )
         
         # Formatta ogni esercizio per la risposta

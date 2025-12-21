@@ -226,6 +226,8 @@ class ExerciseBatchGenerate(BaseModel):
     count: int = 5
     difficulty: int = 1
     topic: Optional[str] = None
+    exercise_type: Optional[str] = None  # Per pratica con tipo specifico
+    exclude_questions: Optional[List[str]] = None  # Domande già usate da evitare
 
 
 class ExerciseResponse(BaseModel):
