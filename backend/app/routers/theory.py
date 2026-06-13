@@ -1,6 +1,7 @@
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
+from pydantic import BaseModel
 from sqlalchemy.orm import Session, sessionmaker
-from typing import List
+from typing import List, Optional
 from datetime import datetime, timezone
 import json
 import logging
@@ -157,10 +158,70 @@ def complete_theory_lesson(
     }
 
 
+class RegenerateLessonRequest(BaseModel):
+    feedback: Optional[str] = None
+
+
+@router.post("/lessons/{lesson_id}/regenerate")
+def regenerate_theory_lesson(
+    lesson_id: int,
+    body: RegenerateLessonRequest,
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db)
+):
+    """Rigenera una lezione teorica aggiornando il record esistente (stesso ID)"""
+    if not current_user.native_language or not current_user.target_language:
+        raise HTTPException(status_code=400, detail="Seleziona prima le tue lingue")
+    
+    lesson = db.query(TheoryLesson).filter(TheoryLesson.id == lesson_id).first()
+    if not lesson:
+        raise HTTPException(status_code=404, detail="Lezione non trovata")
+    
+    # Resetta i progressi
+    db.query(TheoryProgress).filter(
+        TheoryProgress.theory_lesson_id == lesson_id
+    ).delete()
+    
+    try:
+        lesson_data = ai_service.generate_theory_lesson(
+            topic=lesson.topic,
+            native_language=current_user.native_language,
+            target_language=current_user.target_language,
+            level=lesson.level,
+            feedback=body.feedback,
+        )
+        
+        full_content = f"{lesson_data.get('introduction', '')}\n\n"
+        full_content += lesson_data.get('content', '')
+        
+        if lesson_data.get('tips'):
+            full_content += f"\n\n## 💡 Consigli\n{lesson_data.get('tips')}"
+        
+        if lesson_data.get('common_mistakes'):
+            full_content += f"\n\n## ⚠️ Errori Comuni\n{lesson_data.get('common_mistakes')}"
+        
+        # Aggiorna il record esistente — stesso ID
+        lesson.title = lesson_data.get('title', lesson.topic)
+        lesson.content = full_content
+        lesson.examples = json.dumps(lesson_data.get('examples', []))
+        lesson.xp_reward = 5 * lesson.level
+        
+        db.commit()
+        db.refresh(lesson)
+        
+        return {
+            "message": "Lezione rigenerata con successo",
+            "lesson_id": lesson.id
+        }
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.post("/generate/{topic}")
 def generate_theory_lesson(
     topic: str,
     level: int = 1,
+    force: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
@@ -177,7 +238,14 @@ def generate_theory_lesson(
     ).first()
     
     if existing:
-        return {"message": "Lezione già esistente", "lesson_id": existing.id}
+        if not force:
+            return {"message": "Lezione già esistente", "lesson_id": existing.id}
+        # Rigenera forzatamente
+        db.query(TheoryProgress).filter(
+            TheoryProgress.theory_lesson_id == existing.id
+        ).delete()
+        db.delete(existing)
+        db.commit()
     
     try:
         # Genera con AI

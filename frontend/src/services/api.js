@@ -284,6 +284,11 @@ export const generateExerciseBatch = async (lessonId, count = 5, difficulty = 1,
   return response.data
 }
 
+export const getSeenQuestions = async () => {
+  const response = await api.get('/progress/seen-questions')
+  return response.data
+}
+
 // ============== PROGRESS API ==============
 
 export const getProgress = async () => {
@@ -323,8 +328,13 @@ export const completeTheoryLesson = async (lessonId) => {
   return response.data
 }
 
-export const generateTheoryLesson = async (topic, level = 1) => {
-  const response = await api.post(`/theory/generate/${encodeURIComponent(topic)}?level=${level}`)
+export const generateTheoryLesson = async (topic, level = 1, force = false) => {
+  const response = await api.post(`/theory/generate/${encodeURIComponent(topic)}?level=${level}&force=${force}`)
+  return response.data
+}
+
+export const regenerateTheoryLesson = async (lessonId, feedback = null) => {
+  const response = await api.post(`/theory/lessons/${lessonId}/regenerate`, { feedback })
   return response.data
 }
 

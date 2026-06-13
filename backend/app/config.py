@@ -13,7 +13,7 @@ _INSECURE_DEFAULTS = {
 
 class Settings(BaseSettings):
     # Database
-    DATABASE_URL: str = "mysql+pymysql://root:password@localhost:3306/domingo"
+    DATABASE_URL: str = "postgresql://root:password@localhost:5432/domingo"
 
     # JWT — obbligatorio, senza default
     SECRET_KEY: str

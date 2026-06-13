@@ -1,24 +1,25 @@
 services:
-  domingo-mysql:
-    image: mysql:8.0
-    container_name: domingo-mysql
+  domingo-postgres:
+    image: postgres:15
+    container_name: domingo-postgres
     environment:
-      MYSQL_ROOT_PASSWORD: "${DB_PASSWORD}"
-      MYSQL_DATABASE: "${DB_NAME}"
+      POSTGRES_DB: "${DB_NAME}"
+      POSTGRES_USER: "${DB_USER}"
+      POSTGRES_PASSWORD: "${DB_PASSWORD}"
     restart: unless-stopped
     ports:
-      - "${DB_PORT}:3306"
+      - "${DB_PORT}:5432"
     volumes:
-      - mysql_data:/var/lib/mysql
+      - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
       interval: 10s
       timeout: 5s
       retries: 5
     networks:
       domingonet:
         aliases:
-          - domingo-mysql
+          - domingo-postgres
 
   domingo-backend:
     build:
@@ -30,9 +31,9 @@ services:
     ports:
       - "${BACKEND_PORT}:8000"
     environment:
-      - DATABASE_URL=mysql+pymysql://${DB_USER}:${DB_PASSWORD}@domingo-mysql:3306/${DB_NAME}
+      - DATABASE_URL=postgresql://${DB_USER}:${DB_PASSWORD}@domingo-postgres:5432/${DB_NAME}
     depends_on:
-      domingo-mysql:
+      domingo-postgres:
         condition: service_healthy
     volumes:
       - ./backend:/app
@@ -63,7 +64,7 @@ services:
           - domingo-frontend
 
 volumes:
-  mysql_data:
+  postgres_data:
 
 networks:
   domingonet:

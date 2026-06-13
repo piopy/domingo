@@ -100,3 +100,15 @@ def get_exercise_history(
         }
         for h in history
     ]
+
+
+@router.get("/seen-questions")
+def get_seen_questions(
+    current_user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+):
+    """Restituisce tutte le domande già risposte dall'utente (per evitarle)."""
+    questions = db.query(ExerciseHistory.question).filter(
+        ExerciseHistory.user_id == current_user.id
+    ).all()
+    return [q[0] for q in questions]

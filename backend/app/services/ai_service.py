@@ -262,13 +262,18 @@ Rispondi SOLO con questo JSON esatto (usa true o false in minuscolo, NON stringh
         return exercises
 
     def generate_theory_lesson(
-        self, topic: str, native_language: str, target_language: str, level: int = 1
+        self, topic: str, native_language: str, target_language: str, level: int = 1,
+        feedback: Optional[str] = None,
     ) -> dict:
         level_desc = {
             1: "base, per principianti assoluti",
             2: "intermedio, con più dettagli",
             3: "avanzato, con sfumature e eccezioni",
         }
+
+        feedback_instruction = ""
+        if feedback:
+            feedback_instruction = f"\n\nRICHIESTA SPECIALE DELLO STUDENTE: {feedback}\nTieni conto di questa richiesta nella nuova versione della lezione."
 
         prompt = f"""Sei un insegnante esperto di {target_language}. Crea una lezione teorica completa sull'argomento "{topic}" per studenti che parlano {native_language}.
 
@@ -279,6 +284,7 @@ La lezione deve:
 2. Fornire le regole grammaticali con esempi in {target_language}
 3. Includere tabelle se utili (es. coniugazioni, declinazioni)
 4. Dare almeno 5 esempi pratici con traduzione
+{feedback_instruction}
 
 Rispondi con un JSON valido:
 {{

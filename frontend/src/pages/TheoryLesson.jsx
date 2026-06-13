@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import Navbar from '../components/Navbar'
-import { getTheoryLesson, completeTheoryLesson } from '../services/api'
+import { getTheoryLesson, completeTheoryLesson, regenerateTheoryLesson } from '../services/api'
 import { useAuth } from '../context/AuthContext'
 
 function TheoryLesson() {
@@ -12,6 +12,9 @@ function TheoryLesson() {
   const [lesson, setLesson] = useState(null)
   const [loading, setLoading] = useState(true)
   const [completing, setCompleting] = useState(false)
+  const [regenerating, setRegenerating] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
+  const [feedback, setFeedback] = useState('')
   const [completed, setCompleted] = useState(false)
   const [xpEarned, setXpEarned] = useState(0)
   const [error, setError] = useState('')
@@ -29,6 +32,32 @@ function TheoryLesson() {
       setError('Errore nel caricamento della lezione')
     } finally {
       setLoading(false)
+    }
+  }
+
+  const handleRegenerateClick = () => {
+    setShowFeedback(true)
+    setFeedback('')
+  }
+
+  const handleCancelFeedback = () => {
+    setShowFeedback(false)
+    setFeedback('')
+  }
+
+  const handleConfirmRegenerate = async () => {
+    setRegenerating(true)
+    setError('')
+    setShowFeedback(false)
+    try {
+      const result = await regenerateTheoryLesson(lessonId, feedback || null)
+      await loadLesson()
+      setCompleted(false)
+      setXpEarned(0)
+    } catch (err) {
+      setError('Errore nella rigenerazione della lezione')
+    } finally {
+      setRegenerating(false)
     }
   }
 
@@ -260,6 +289,65 @@ function TheoryLesson() {
               </div>
             </div>
           )}
+
+          {/* Regenerate section */}
+          <div style={{ marginTop: '32px', textAlign: 'center' }}>
+            {!showFeedback ? (
+              <button
+                className="btn btn-outline"
+                onClick={handleRegenerateClick}
+                disabled={regenerating}
+                style={{ color: 'var(--secondary)', borderColor: 'var(--secondary)' }}
+              >
+                {regenerating ? 'Rigenerazione...' : '🔄 Rigenera lezione'}
+              </button>
+            ) : (
+              <div style={{
+                background: 'var(--background)',
+                padding: '20px',
+                borderRadius: '12px',
+                textAlign: 'left'
+              }}>
+                <label style={{ fontWeight: '700', display: 'block', marginBottom: '8px' }}>
+                  Cosa vorresti di diverso?
+                </label>
+                <textarea
+                  value={feedback}
+                  onChange={(e) => setFeedback(e.target.value)}
+                  placeholder="Es. Spiegazione più semplice, più esempi, più dettagli sulle eccezioni..."
+                  rows={4}
+                  style={{
+                    width: '100%',
+                    padding: '12px',
+                    borderRadius: '8px',
+                    border: '1px solid var(--border-color)',
+                    background: 'var(--card-bg, rgba(255,255,255,0.05))',
+                    color: 'var(--text)',
+                    fontSize: '14px',
+                    resize: 'vertical',
+                    boxSizing: 'border-box',
+                    marginBottom: '12px'
+                  }}
+                />
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'center' }}>
+                  <button
+                    className="btn btn-primary"
+                    onClick={handleConfirmRegenerate}
+                    disabled={regenerating}
+                  >
+                    {regenerating ? 'Rigenerazione...' : 'Conferma rigenerazione'}
+                  </button>
+                  <button
+                    className="btn btn-outline"
+                    onClick={handleCancelFeedback}
+                    disabled={regenerating}
+                  >
+                    Annulla
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
 
           {/* Completion section */}
           <div style={{ marginTop: '40px', textAlign: 'center' }}>

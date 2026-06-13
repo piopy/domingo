@@ -9,6 +9,7 @@ ENV VIRTUAL_ENV=/home/${USERNAME}/.local \
 
 WORKDIR /app
 
+RUN apt-get update && apt-get install --no-install-recommends -y libpq-dev && apt-get clean
 RUN pip install uv==0.2.22
 COPY pyproject.toml .
 
@@ -35,7 +36,7 @@ ENV PYTHONFAULTHANDLER=1 \
 RUN groupadd --gid $USER_GID $USERNAME \
     && useradd --uid $USER_UID --gid $USER_GID -m $USERNAME \
     && apt-get update --allow-insecure-repositories \
-    && apt-get install --no-install-recommends -y sudo tzdata \
+    && apt-get install --no-install-recommends -y sudo tzdata libpq5 \
     && apt-get clean \
     && echo $USERNAME ALL=\(root\) NOPASSWD:ALL > /etc/sudoers.d/$USERNAME \
     && chmod 0440 /etc/sudoers.d/$USERNAME
