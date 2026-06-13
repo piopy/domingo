@@ -2,11 +2,12 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.database import engine, Base
 from app.routers import auth, lessons, exercises, progress, theory, configuration, admin, chat
+from app.config import settings
 
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
-# Seed automatico all'avvio
+# Seed automatico all'avvio (idempotente: salta se già presenti)
 from scripts.seed_data import main as seed_database
 seed_database()
 
@@ -17,10 +18,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS middleware
+# CORS middleware — origin letti dall'env (CORS_ORIGINS, separati da virgola)
+_cors_origins = [o.strip() for o in settings.CORS_ORIGINS.split(",") if o.strip()]
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:3000", "http://localhost:5173"],
+    allow_origins=_cors_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],

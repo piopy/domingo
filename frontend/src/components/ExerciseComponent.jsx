@@ -15,28 +15,19 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
     setUserAnswer('')
     setSelectedOption(null)
     setMatchingState({ left: null, right: null, matched: [] })
-    
+
     // Initialize matching exercise with shuffled right items
     if (exercise.type === 'matching' && exercise.options) {
       const rightItems = exercise.options.map(p => p.right)
       setShuffledRightItems([...rightItems].sort(() => Math.random() - 0.5))
     }
-    
+
     // Initialize word order exercise
     if (exercise.type === 'sentence_order' && exercise.options) {
       setAvailableWords([...exercise.options].sort(() => Math.random() - 0.5))
       setSentenceWords([])
     }
   }, [exercise])
-
-  const getCorrectAnswer = () => {
-    // Usa SEMPRE la correct_answer dall'esercizio, mai la risposta dell'utente
-    if (exercise.type === 'matching') {
-      return 'matching_pairs'
-    }
-    // correct_answer deve SEMPRE venire dall'esercizio generato dal backend
-    return exercise.correct_answer || ''
-  }
 
   const handleSubmit = () => {
     let answer = userAnswer
@@ -46,24 +37,23 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
     } else if (exercise.type === 'sentence_order') {
       answer = sentenceWords.join(' ')
     } else if (exercise.type === 'matching') {
-      answer = matchingState.matched.length === exercise.options.length 
-        ? 'completed' 
+      answer = matchingState.matched.length === exercise.options.length
+        ? 'completed'
         : 'incomplete'
     }
 
-    onSubmit(answer, getCorrectAnswer())
+    // Invia solo exercise_id + user_answer (fix B1/B2: correct_answer non viene dal client)
+    onSubmit(exercise.exercise_id, answer)
   }
 
   const handleWordClick = (word, index) => {
     if (loading || showResult) return
-    
     setSentenceWords([...sentenceWords, word])
     setAvailableWords(availableWords.filter((_, i) => i !== index))
   }
 
   const handleRemoveWord = (index) => {
     if (loading || showResult) return
-    
     const word = sentenceWords[index]
     setAvailableWords([...availableWords, word])
     setSentenceWords(sentenceWords.filter((_, i) => i !== index))
@@ -71,39 +61,32 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 
   const handleMatchingClick = (side, item, index) => {
     if (loading || showResult) return
-    if (matchingState.matched.some(m => m.left === item || m.right === item)) return
+    // Ignora click su item già abbinato
+    setMatchingState(prev => {
+      if (prev.matched.some(m => m.left === item || m.right === item)) return prev
 
-    if (side === 'left') {
-      setMatchingState({ ...matchingState, left: { item, index } })
-    } else {
-      setMatchingState({ ...matchingState, right: { item, index } })
-    }
+      const updated = { ...prev, [side]: { item, index } }
 
-    // Check if we have a complete pair
-    const newState = { ...matchingState, [side]: { item, index } }
-    if (newState.left && newState.right) {
-      // Find matching pair
-      const pairs = exercise.options
-      const isMatch = pairs.some(p => 
-        p.left === newState.left.item && p.right === newState.right.item
-      )
-      
-      if (isMatch) {
-        setMatchingState({
-          left: null,
-          right: null,
-          matched: [...matchingState.matched, { 
-            left: newState.left.item, 
-            right: newState.right.item 
-          }]
-        })
-      } else {
-        // Wrong match, reset selection
+      if (updated.left && updated.right) {
+        const pairs = exercise.options
+        const isMatch = pairs.some(
+          p => p.left === updated.left.item && p.right === updated.right.item
+        )
+        if (isMatch) {
+          return {
+            left: null,
+            right: null,
+            matched: [...prev.matched, { left: updated.left.item, right: updated.right.item }],
+          }
+        }
+        // Abbinamento errato: reset dopo breve pausa
         setTimeout(() => {
-          setMatchingState({ left: null, right: null, matched: matchingState.matched })
+          setMatchingState(s => ({ ...s, left: null, right: null }))
         }, 500)
+        return { ...updated }
       }
-    }
+      return updated
+    })
   }
 
   const renderExercise = () => {
@@ -120,7 +103,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
               onChange={(e) => setUserAnswer(e.target.value)}
               placeholder={t('exercise.placeholder')}
               disabled={loading || showResult}
-              onKeyPress={(e) => e.key === 'Enter' && !showResult && handleSubmit()}
+              onKeyDown={(e) => e.key === 'Enter' && !showResult && canSubmit() && handleSubmit()}
             />
             {exercise.hint && (
               <p className="exercise-hint">{t('exercise.hint')}: {exercise.hint}</p>
@@ -142,11 +125,11 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
                 <div
                   key={index}
                   className={`exercise-option ${selectedOption === option ? 'selected' : ''} ${
-                    showResult 
-                      ? option === result?.correct_answer 
-                        ? 'correct' 
-                        : selectedOption === option && !result?.is_correct 
-                          ? 'incorrect' 
+                    showResult
+                      ? option === result?.correct_answer
+                        ? 'correct'
+                        : selectedOption === option && !result?.is_correct
+                          ? 'incorrect'
                           : ''
                       : ''
                   }`}
@@ -159,10 +142,12 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
           </>
         )
 
-      case 'matching':
+      case 'matching': {
         const leftItems = exercise.options?.map(p => p.left) || []
-        const rightItems = shuffledRightItems.length > 0 ? shuffledRightItems : (exercise.options?.map(p => p.right) || [])
-        
+        const rightItems = shuffledRightItems.length > 0
+          ? shuffledRightItems
+          : (exercise.options?.map(p => p.right) || [])
+
         return (
           <div className="matching-container">
             <div className="matching-column">
@@ -195,6 +180,7 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
             </div>
           </div>
         )
+      }
 
       case 'sentence_order':
         return (
@@ -249,7 +235,6 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 
   const canSubmit = () => {
     if (loading) return false
-    
     switch (exercise.type) {
       case 'translation':
       case 'translation_reverse':
@@ -314,4 +299,3 @@ function ExerciseComponent({ exercise, onSubmit, showResult, result, onContinue,
 }
 
 export default ExerciseComponent
-

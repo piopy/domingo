@@ -231,19 +231,18 @@ class ExerciseBatchGenerate(BaseModel):
 
 
 class ExerciseResponse(BaseModel):
+    exercise_id: int
     type: str
     question: str
     options: Optional[List[Union[str, Dict[str, Any]]]] = None
     hint: Optional[str] = None
     context: Optional[str] = None  # Testo per comprensione
-    correct_answer: Optional[str] = None  # Risposta corretta
+    # correct_answer è deliberatamente ASSENTE: rimane sul server (fix B1)
 
 
 class ExerciseSubmit(BaseModel):
-    exercise_type: str
-    question: str
+    exercise_id: int          # riferimento all'esercizio salvato server-side (fix B2)
     user_answer: str
-    correct_answer: str
     lesson_id: Optional[int] = None
 
 

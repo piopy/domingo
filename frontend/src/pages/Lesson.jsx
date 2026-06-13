@@ -11,12 +11,11 @@ function Lesson() {
   const navigate = useNavigate()
   const { fetchUser } = useAuth()
   const { t } = useTranslation()
-  
+
   const [lesson, setLesson] = useState(null)
-  const [exercises, setExercises] = useState([])  // Tutti gli esercizi caricati in batch
+  const [exercises, setExercises] = useState([])
   const [currentExercise, setCurrentExercise] = useState(null)
   const [exerciseIndex, setExerciseIndex] = useState(0)
-  const [totalExercises] = useState(5)
   const [correctAnswers, setCorrectAnswers] = useState(0)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -25,7 +24,19 @@ function Lesson() {
   const [lessonComplete, setLessonComplete] = useState(false)
   const [totalXP, setTotalXP] = useState(0)
 
+  // Reset completo dello stato di sessione quando cambia la lezione (fix F3)
   useEffect(() => {
+    setLesson(null)
+    setExercises([])
+    setCurrentExercise(null)
+    setExerciseIndex(0)
+    setCorrectAnswers(0)
+    setError('')
+    setShowResult(false)
+    setResult(null)
+    setLessonComplete(false)
+    setTotalXP(0)
+    setLoading(true)
     loadLesson()
   }, [lessonId])
 
@@ -33,19 +44,21 @@ function Lesson() {
     try {
       const data = await getLesson(lessonId)
       setLesson(data)
-      
-      // Carica tutti gli esercizi in batch
+
       const allExercises = await generateExerciseBatch(
-        parseInt(lessonId), 
-        totalExercises, 
-        data.level || 1
+        parseInt(lessonId),
+        5,
+        data.level || 1,
       )
-      setExercises(allExercises)
-      
-      // Imposta il primo esercizio
-      if (allExercises.length > 0) {
-        setCurrentExercise(allExercises[0])
+
+      // Fix F2: batch vuoto → messaggio di errore, non pagina bianca
+      if (!allExercises || allExercises.length === 0) {
+        setError(t('lesson.errorLoading'))
+        return
       }
+
+      setExercises(allExercises)
+      setCurrentExercise(allExercises[0])
     } catch (err) {
       setError(t('lesson.errorLoading'))
     } finally {
@@ -55,10 +68,8 @@ function Lesson() {
 
   const loadNextExercise = () => {
     const nextIndex = exerciseIndex + 1
-    if (nextIndex >= exercises.length) {
-      return false  // Non ci sono più esercizi
-    }
-    
+    if (nextIndex >= exercises.length) return false
+
     setShowResult(false)
     setResult(null)
     setCurrentExercise(exercises[nextIndex])
@@ -66,26 +77,19 @@ function Lesson() {
     return true
   }
 
-  const handleSubmitAnswer = async (userAnswer, correctAnswer) => {
+  // Firma aggiornata: riceve exerciseId e userAnswer (fix B1/B2)
+  const handleSubmitAnswer = async (exerciseId, userAnswer) => {
     setLoading(true)
-    
     try {
-      const resultData = await submitAnswer(
-        currentExercise.type,
-        currentExercise.question,
-        userAnswer,
-        correctAnswer,
-        parseInt(lessonId)
-      )
-      
+      const resultData = await submitAnswer(exerciseId, userAnswer, parseInt(lessonId))
       setResult(resultData)
       setShowResult(true)
-      
+
       if (resultData.is_correct) {
         setCorrectAnswers(prev => prev + 1)
         setTotalXP(prev => prev + resultData.xp_earned)
       }
-      
+
       await fetchUser()
     } catch (err) {
       setError(t('lesson.errorSubmitting'))
@@ -95,31 +99,31 @@ function Lesson() {
   }
 
   const handleContinue = async () => {
-    // Proviamo a caricare il prossimo esercizio
     const hasNext = loadNextExercise()
-    
     if (!hasNext) {
-      // Non ci sono più esercizi, termina la lezione
       await finishLesson()
     }
   }
 
   const finishLesson = async () => {
-    const score = Math.round((correctAnswers / totalExercises) * 100)
-    
+    // Fix F1: denominatore = numero reale di esercizi, non costante 5
+    const total = exercises.length
+    const score = total > 0 ? Math.round((correctAnswers / total) * 100) : 0
+
     try {
       await completeLesson(parseInt(lessonId), score)
       await fetchUser()
     } catch (err) {
       console.error('Error completing lesson:', err)
     }
-    
+
     setLessonComplete(true)
   }
 
   if (lessonComplete) {
-    const score = Math.round((correctAnswers / totalExercises) * 100)
-    
+    const total = exercises.length
+    const score = total > 0 ? Math.round((correctAnswers / total) * 100) : 0
+
     return (
       <>
         <Navbar />
@@ -129,7 +133,7 @@ function Lesson() {
           <p style={{ color: 'var(--text-secondary)', fontSize: '18px' }}>
             {lesson?.title}
           </p>
-          
+
           <div className="complete-stats">
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: 'var(--xp-gold)' }}>
@@ -145,7 +149,7 @@ function Lesson() {
             </div>
             <div className="complete-stat">
               <div className="complete-stat-value" style={{ color: 'var(--secondary)' }}>
-                {correctAnswers}/{totalExercises}
+                {correctAnswers}/{total}
               </div>
               <div className="complete-stat-label">{t('lesson.correctAnswers')}</div>
             </div>
@@ -161,18 +165,31 @@ function Lesson() {
     )
   }
 
+  // Fix F8: la barra avanza dopo la risposta (quando showResult=true, l'esercizio corrente è "done")
+  const total = exercises.length || 1
+  const progressPct = ((exerciseIndex + (showResult ? 1 : 0)) / total) * 100
+
   return (
     <>
       <Navbar />
       <div className="exercise-container">
         <div className="exercise-progress">
-          <div 
+          <div
             className="exercise-progress-bar"
-            style={{ width: `${((exerciseIndex) / totalExercises) * 100}%` }}
+            style={{ width: `${progressPct}%` }}
           />
         </div>
 
-        {error && <div className="error-message">{error}</div>}
+        {error && (
+          <div className="error-message">
+            {error}
+            <div style={{ marginTop: '16px' }}>
+              <button className="btn btn-outline" onClick={() => navigate('/dashboard')}>
+                {t('lesson.backToLessons')}
+              </button>
+            </div>
+          </div>
+        )}
 
         {loading && !currentExercise ? (
           <div className="loading">
@@ -194,4 +211,3 @@ function Lesson() {
 }
 
 export default Lesson
-

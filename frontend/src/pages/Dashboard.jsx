@@ -121,7 +121,7 @@ function Dashboard() {
                       <p className="lesson-category">{lesson.description}</p>
                       <div className="lesson-xp">
                         ⚡ {lesson.xp_reward} XP
-                        {lesson.user_score && (
+                        {lesson.user_score != null && (
                           <span style={{ marginLeft: '16px', color: 'var(--text-secondary)' }}>
                             {t('dashboard.score')}: {lesson.user_score}%
                           </span>

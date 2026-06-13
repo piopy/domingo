@@ -2,6 +2,7 @@ import { useState, useEffect, useRef } from 'react'
 import Navbar from '../components/Navbar'
 import { getConversations, createConversation, getMessages, sendMessage, deleteConversation } from '../services/api'
 import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../i18n/useTranslation'
 
 function Chat() {
   const [conversations, setConversations] = useState([])
@@ -11,7 +12,9 @@ function Chat() {
   const [loading, setLoading] = useState(true)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState('')
+  const [confirmDeleteId, setConfirmDeleteId] = useState(null)
   const { user } = useAuth()
+  const { t } = useTranslation()
   const messagesEndRef = useRef(null)
   const inputRef = useRef(null)
 
@@ -32,7 +35,7 @@ function Chat() {
       const data = await getConversations()
       setConversations(data)
     } catch (err) {
-      setError('Errore nel caricamento delle conversazioni')
+      setError(t('chat.errorLoadingConversations'))
     } finally {
       setLoading(false)
     }
@@ -46,7 +49,7 @@ function Chat() {
       setMessages([])
       setTimeout(() => inputRef.current?.focus(), 100)
     } catch (err) {
-      setError('Errore nella creazione della conversazione')
+      setError(t('chat.errorCreatingConversation'))
     }
   }
 
@@ -58,7 +61,7 @@ function Chat() {
       setMessages(msgs)
       setTimeout(() => inputRef.current?.focus(), 100)
     } catch (err) {
-      setError('Errore nel caricamento dei messaggi')
+      setError(t('chat.errorLoadingMessages'))
     } finally {
       setLoading(false)
     }
@@ -66,8 +69,12 @@ function Chat() {
 
   const handleDeleteConversation = async (convId, e) => {
     e.stopPropagation()
-    if (!confirm('Eliminare questa conversazione?')) return
-    
+    setConfirmDeleteId(convId)
+  }
+
+  const confirmDelete = async () => {
+    const convId = confirmDeleteId
+    setConfirmDeleteId(null)
     try {
       await deleteConversation(convId)
       setConversations(conversations.filter(c => c.id !== convId))
@@ -76,7 +83,7 @@ function Chat() {
         setMessages([])
       }
     } catch (err) {
-      setError('Errore nell\'eliminazione')
+      setError(t('chat.errorDeletingConversation'))
     }
   }
 
@@ -85,14 +92,13 @@ function Chat() {
     if (!inputMessage.trim() || sending) return
 
     if (!activeConversation) {
-      // Crea una nuova conversazione se non c'è
       try {
         const newConv = await createConversation()
         setConversations([newConv, ...conversations])
         setActiveConversation(newConv)
         await sendMessageToConversation(newConv.id, inputMessage)
       } catch (err) {
-        setError('Errore nella creazione della conversazione')
+        setError(t('chat.errorCreatingConversation'))
       }
     } else {
       await sendMessageToConversation(activeConversation.id, inputMessage)
@@ -103,27 +109,30 @@ function Chat() {
     setSending(true)
     setInputMessage('')
     inputRef.current?.focus()
-    
-    // Aggiungi messaggio utente temporaneo
+
     const tempUserMsg = { id: Date.now(), role: 'user', content, created_at: new Date().toISOString() }
     setMessages(prev => [...prev, tempUserMsg])
-    
+
     try {
       const response = await sendMessage(convId, content)
-      
-      // Sostituisci con messaggi reali
+
       setMessages(prev => {
         const filtered = prev.filter(m => m.id !== tempUserMsg.id)
         return [...filtered, response.user_message, response.assistant_message]
       })
-      
-      // Aggiorna titolo conversazione se cambiato
-      if (response.user_message) {
-        loadConversations()
+
+      if (response.user_message && conversations.length > 0) {
+        setConversations(prev =>
+          prev.map(c =>
+            c.id === convId
+              ? { ...c, updated_at: new Date().toISOString(), message_count: (c.message_count || 0) + 2 }
+              : c
+          )
+        )
       }
     } catch (err) {
       setMessages(prev => prev.filter(m => m.id !== tempUserMsg.id))
-      setError('Errore nell\'invio del messaggio')
+      setError(t('chat.errorSendingMessage'))
     } finally {
       setSending(false)
     }
@@ -139,30 +148,47 @@ function Chat() {
       <Navbar />
       <div className="chat-page container">
         <div className="chat-layout">
-          {/* Sidebar conversazioni - visibile solo su desktop o quando non c'è chat attiva */}
+          {/* Dialogo di conferma eliminazione (sostituisce confirm()) */}
+          {confirmDeleteId && (
+            <div className="modal-overlay" onClick={() => setConfirmDeleteId(null)}>
+              <div className="modal-dialog" onClick={e => e.stopPropagation()}>
+                <p>{t('chat.confirmDelete')}</p>
+                <div className="modal-actions">
+                  <button className="btn btn-danger btn-sm" onClick={confirmDelete}>
+                    {t('common.continue')}
+                  </button>
+                  <button className="btn btn-secondary btn-sm" onClick={() => setConfirmDeleteId(null)}>
+                    {t('common.cancel')}
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Sidebar conversazioni */}
           <div className={`chat-sidebar ${activeConversation ? 'hidden-mobile' : ''}`}>
             <div className="chat-sidebar-header">
-              <h2>Chat</h2>
+              <h2>{t('navbar.chat')}</h2>
               <button className="btn btn-primary btn-sm" onClick={handleNewConversation}>
-                + Nuova
+                {t('chat.newConversation')}
               </button>
             </div>
-            
+
             {error && <div className="error-message">{error}</div>}
-            
+
             {loading && conversations.length === 0 ? (
               <div className="loading">
                 <div className="loading-spinner"></div>
               </div>
             ) : conversations.length === 0 ? (
               <div className="chat-empty">
-                <p>Nessuna conversazione</p>
-                <p className="text-secondary">Inizia una chat con il tuo professore!</p>
+                <p>{t('chat.noConversations')}</p>
+                <p className="text-secondary">{t('chat.startChat')}</p>
               </div>
             ) : (
               <div className="conversation-list">
                 {conversations.map(conv => (
-                  <div 
+                  <div
                     key={conv.id}
                     className={`conversation-item ${activeConversation?.id === conv.id ? 'active' : ''}`}
                     onClick={() => handleSelectConversation(conv)}
@@ -170,10 +196,10 @@ function Chat() {
                     <div className="conversation-info">
                       <div className="conversation-title">{conv.title}</div>
                       <div className="conversation-meta">
-                        {conv.message_count} messaggi
+                        {conv.message_count} {t('chat.messages')}
                       </div>
                     </div>
-                    <button 
+                    <button
                       className="conversation-delete"
                       onClick={(e) => handleDeleteConversation(conv.id, e)}
                     >
@@ -191,11 +217,11 @@ function Chat() {
               <>
                 <div className="chat-header">
                   <button className="btn-back" onClick={handleBackToList}>
-                    ← 
+                    ←
                   </button>
                   <div className="chat-header-info">
-                    <div className="chat-header-title">🎓 Professore di {user?.target_language}</div>
-                    <div className="chat-header-subtitle">Pratica la conversazione!</div>
+                    <div className="chat-header-title">🎓 {t('chat.teacherTitle', { language: user?.target_language })}</div>
+                    <div className="chat-header-subtitle">{t('chat.teacherSubtitle')}</div>
                   </div>
                 </div>
 
@@ -203,11 +229,11 @@ function Chat() {
                   {messages.length === 0 && !loading && (
                     <div className="chat-welcome">
                       <div className="chat-welcome-icon">🎓</div>
-                      <h3>Ciao! Sono il tuo professore.</h3>
-                      <p>Scrivi qualcosa per iniziare a praticare {user?.target_language}!</p>
+                      <h3>{t('chat.welcomeTitle')}</h3>
+                      <p>{t('chat.welcomeSubtitle', { language: user?.target_language })}</p>
                     </div>
                   )}
-                  
+
                   {messages.map(msg => (
                     <div key={msg.id} className={`chat-message ${msg.role}`}>
                       <div className="message-avatar">
@@ -218,7 +244,7 @@ function Chat() {
                       </div>
                     </div>
                   ))}
-                  
+
                   {sending && (
                     <div className="chat-message assistant">
                       <div className="message-avatar">🎓</div>
@@ -229,7 +255,7 @@ function Chat() {
                       </div>
                     </div>
                   )}
-                  
+
                   <div ref={messagesEndRef} />
                 </div>
 
@@ -238,13 +264,13 @@ function Chat() {
                     ref={inputRef}
                     type="text"
                     className="chat-input"
-                    placeholder="Scrivi un messaggio..."
+                    placeholder={t('chat.inputPlaceholder')}
                     value={inputMessage}
                     onChange={(e) => setInputMessage(e.target.value)}
                     disabled={sending}
                   />
-                  <button 
-                    type="submit" 
+                  <button
+                    type="submit"
                     className="btn btn-primary chat-send"
                     disabled={!inputMessage.trim() || sending}
                   >
@@ -255,10 +281,10 @@ function Chat() {
             ) : (
               <div className="chat-placeholder">
                 <div className="chat-placeholder-icon">💬</div>
-                <h3>Seleziona una conversazione</h3>
-                <p>Oppure inizia una nuova chat con il tuo professore</p>
+                <h3>{t('chat.selectConversation')}</h3>
+                <p>{t('chat.orStartNew')}</p>
                 <button className="btn btn-primary" onClick={handleNewConversation}>
-                  Nuova Conversazione
+                  {t('chat.newConversation')}
                 </button>
               </div>
             )}

@@ -66,16 +66,21 @@ def get_lessons(
         Lesson.native_language == current_user.native_language,
         Lesson.target_language == current_user.target_language
     ).order_by(Lesson.level, Lesson.order).all()
-    
-    # Aggiungi info sul progresso dell'utente
+
+    # Una sola query per tutti i progressi dell'utente (fix B10: evita N+1)
+    lesson_ids = [l.id for l in lessons]
+    progress_map = {}
+    if lesson_ids:
+        progresses = db.query(UserProgress).filter(
+            UserProgress.user_id == current_user.id,
+            UserProgress.lesson_id.in_(lesson_ids)
+        ).all()
+        progress_map = {p.lesson_id: p for p in progresses}
+
     result = []
     for lesson in lessons:
-        progress = db.query(UserProgress).filter(
-            UserProgress.user_id == current_user.id,
-            UserProgress.lesson_id == lesson.id
-        ).first()
-        
-        lesson_data = {
+        progress = progress_map.get(lesson.id)
+        result.append({
             "id": lesson.id,
             "title": lesson.title,
             "description": lesson.description,
@@ -87,10 +92,9 @@ def get_lessons(
             "target_language": lesson.target_language,
             "created_at": lesson.created_at,
             "is_completed": progress.completed if progress else False,
-            "user_score": progress.score if progress else None
-        }
-        result.append(lesson_data)
-    
+            "user_score": progress.score if progress else None,
+        })
+
     return result
 
 

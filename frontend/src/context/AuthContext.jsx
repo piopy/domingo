@@ -14,6 +14,15 @@ export function AuthProvider({ children }) {
     } else {
       setLoading(false)
     }
+
+    // Ascolta l'evento emesso dall'interceptor 401 (fix F6)
+    const handleForceLogout = () => {
+      setUser(null)
+      setLoading(false)
+      window.location.href = '/login'
+    }
+    window.addEventListener('auth:logout', handleForceLogout)
+    return () => window.removeEventListener('auth:logout', handleForceLogout)
   }, [])
 
   const fetchUser = async () => {

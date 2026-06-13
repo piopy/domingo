@@ -1,7 +1,11 @@
 from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, Text, Boolean, Date
 from sqlalchemy.orm import relationship
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database import Base
+
+
+def _utcnow():
+    return datetime.now(timezone.utc)
 
 
 class User(Base):
@@ -19,7 +23,7 @@ class User(Base):
     longest_streak = Column(Integer, default=0)
     last_activity_date = Column(Date, nullable=True)
     is_admin = Column(Boolean, default=False)  # Flag admin
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
     
     # Relationships
     progress = relationship("UserProgress", back_populates="user")
@@ -38,7 +42,7 @@ class Lesson(Base):
     native_language = Column(String(50), nullable=False)
     target_language = Column(String(50), nullable=False)
     xp_reward = Column(Integer, default=10)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
     
     # Relationships
     progress = relationship("UserProgress", back_populates="lesson")
@@ -60,11 +64,32 @@ class UserProgress(Base):
     lesson = relationship("Lesson", back_populates="progress")
 
 
+class Exercise(Base):
+    """Esercizi generati dall'AI, persistiti lato server per evitare che il client
+    conosca la risposta corretta (fix B1/B2)."""
+    __tablename__ = "exercises"
+
+    id = Column(Integer, primary_key=True, index=True)
+    type = Column(String(50), nullable=False)
+    native_language = Column(String(50), nullable=False)
+    target_language = Column(String(50), nullable=False)
+    category = Column(String(100), nullable=True)
+    difficulty = Column(Integer, default=1)
+    question = Column(Text, nullable=False)
+    options = Column(Text, nullable=True)       # JSON array di stringhe o dict
+    context = Column(Text, nullable=True)        # per tipo comprehension
+    correct_answer = Column(Text, nullable=False)
+    hint = Column(Text, nullable=True)
+    answered_by = Column(Text, nullable=True)    # JSON: [user_id, ...] già valutati (anti-replay)
+    created_at = Column(DateTime, default=_utcnow)
+
+
 class ExerciseHistory(Base):
     __tablename__ = "exercise_history"
-    
+
     id = Column(Integer, primary_key=True, index=True)
     user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    exercise_id = Column(Integer, ForeignKey("exercises.id"), nullable=True)
     lesson_id = Column(Integer, nullable=True)
     exercise_type = Column(String(50), nullable=False)  # translation, fill_blank, multiple_choice, etc.
     question = Column(Text, nullable=False)
@@ -72,8 +97,8 @@ class ExerciseHistory(Base):
     correct_answer = Column(Text, nullable=False)
     is_correct = Column(Boolean, nullable=False)
     xp_earned = Column(Integer, default=0)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    
+    created_at = Column(DateTime, default=_utcnow)
+
     # Relationships
     user = relationship("User", back_populates="exercise_history")
 
@@ -92,7 +117,7 @@ class TheoryLesson(Base):
     native_language = Column(String(50), nullable=False)
     target_language = Column(String(50), nullable=False)
     xp_reward = Column(Integer, default=5)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
 
 class TheoryProgress(Base):
@@ -117,8 +142,8 @@ class ChatConversation(Base):
     target_language = Column(String(50), nullable=False)
     native_language = Column(String(50), nullable=False)
     title = Column(String(200), nullable=True)  # Titolo opzionale per identificare la chat
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
+    updated_at = Column(DateTime, default=_utcnow, onupdate=_utcnow)
     
     # Relationships
     messages = relationship("ChatMessage", back_populates="conversation", cascade="all, delete-orphan")
@@ -132,7 +157,7 @@ class ChatMessage(Base):
     conversation_id = Column(Integer, ForeignKey("chat_conversations.id"), nullable=False)
     role = Column(String(20), nullable=False)  # 'user' o 'assistant'
     content = Column(Text, nullable=False)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
     
     # Relationships
     conversation = relationship("ChatConversation", back_populates="messages")
@@ -149,7 +174,7 @@ class Language(Base):
     name = Column(String(100), nullable=False)
     native_name = Column(String(100), nullable=False)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
 
 class LessonCategory(Base):
@@ -162,7 +187,7 @@ class LessonCategory(Base):
     icon = Column(String(50), nullable=True)  # Emoji o nome icona
     order = Column(Integer, default=0)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
 
 class TheoryTopic(Base):
@@ -175,7 +200,7 @@ class TheoryTopic(Base):
     icon = Column(String(50), nullable=True)  # Emoji o nome icona
     order = Column(Integer, default=0)
     is_active = Column(Boolean, default=True)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=_utcnow)
 
 
 # ============== DATI DI FALLBACK (per retrocompatibilità) ==============

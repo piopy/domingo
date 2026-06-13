@@ -70,13 +70,15 @@ function Practice() {
 
     try {
       const batch = await loadExerciseBatch(typeId, [])
-      setExercises(batch)
-      
-      if (batch.length > 0) {
-        setCurrentExercise(batch[0])
-        // Aggiungi la domanda alle usate
-        setUsedQuestions([batch[0].question])
+      // Fix F2: batch vuoto → messaggio di errore
+      if (!batch || batch.length === 0) {
+        setError(t('practice.errorGenerating'))
+        setLoading(false)
+        return
       }
+      setExercises(batch)
+      setCurrentExercise(batch[0])
+      setUsedQuestions([batch[0].question])
     } catch (err) {
       setError(t('practice.errorGenerating'))
     } finally {
@@ -84,17 +86,11 @@ function Practice() {
     }
   }
 
-  const handleSubmitAnswer = async (userAnswer, correctAnswer) => {
+  // Firma aggiornata: exerciseId + userAnswer (fix B1/B2)
+  const handleSubmitAnswer = async (exerciseId, userAnswer) => {
     setLoading(true)
-    
     try {
-      const resultData = await submitAnswer(
-        currentExercise.type,
-        currentExercise.question,
-        userAnswer,
-        correctAnswer,
-        null
-      )
+      const resultData = await submitAnswer(exerciseId, userAnswer, null)
       
       setResult(resultData)
       setShowResult(true)

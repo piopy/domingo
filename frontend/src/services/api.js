@@ -18,13 +18,18 @@ api.interceptors.request.use((config) => {
   return config
 })
 
-// Handle auth errors
+// Handle auth errors — non redirigere su endpoint di autenticazione stessi (fix F6)
+const AUTH_ENDPOINTS = ['/auth/login', '/auth/register']
+
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const url = error.config?.url || ''
+    const isAuthEndpoint = AUTH_ENDPOINTS.some(ep => url.includes(ep))
+    if (error.response?.status === 401 && !isAuthEndpoint) {
       localStorage.removeItem('token')
-      window.location.href = '/login'
+      // Emette un evento custom invece di window.location.href per non perdere lo stato React
+      window.dispatchEvent(new CustomEvent('auth:logout'))
     }
     return Promise.reject(error)
   }
@@ -245,19 +250,17 @@ export const generateExercise = async (exerciseType, lessonId = null, difficulty
   return response.data
 }
 
-export const submitAnswer = async (exerciseType, question, userAnswer, correctAnswer, lessonId = null) => {
+export const submitAnswer = async (exerciseId, userAnswer, lessonId = null) => {
   const response = await api.post('/exercises/submit', {
-    exercise_type: exerciseType,
-    question,
+    exercise_id: exerciseId,
     user_answer: userAnswer,
-    correct_answer: correctAnswer,
-    lesson_id: lessonId
+    lesson_id: lessonId,
   })
   return response.data
 }
 
 export const completeLesson = async (lessonId, score) => {
-  const response = await api.post(`/exercises/complete-lesson/${lessonId}?score=${score}`)
+  const response = await api.post(`/exercises/complete-lesson/${lessonId}`, { score })
   return response.data
 }
 

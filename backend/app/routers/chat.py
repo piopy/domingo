@@ -2,11 +2,12 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from typing import List, Optional
-from datetime import datetime
+from datetime import datetime, timezone
 from app.database import get_db
 from app.auth import get_current_user
 from app.models import User, ChatConversation, ChatMessage
 from app.services.ai_service import ai_service
+from app.gamification import register_activity
 
 router = APIRouter(prefix="/api/chat", tags=["Chat with Teacher"])
 
@@ -181,8 +182,9 @@ def send_message(
         )
         db.add(assistant_message)
         
-        # Aggiorna timestamp conversazione
-        conversation.updated_at = datetime.utcnow()
+        # Aggiorna timestamp conversazione e registra attività
+        conversation.updated_at = datetime.now(timezone.utc)
+        register_activity(db, current_user)
         
         # Se è il primo messaggio, usa come titolo
         if not conversation.title and len(history) == 0:
